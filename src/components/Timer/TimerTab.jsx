@@ -18,6 +18,7 @@ import { useTimer } from '../../hooks/useTimer';
 import { useToast } from '../Toast/ToastProvider';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTasks } from '../../hooks/useTasks';
+import { useFullscreen } from '../../utils/fullscreen';
 import { updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 
@@ -270,43 +271,7 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
   }, [initialMode]);
 
   // ─── Fullscreen ───────────────────────────────────────────────────────────
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  useEffect(() => {
-    const handler = () => {
-      setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', handler);
-    document.addEventListener('webkitfullscreenchange', handler);
-    document.addEventListener('mozfullscreenchange', handler);
-    document.addEventListener('MSFullscreenChange', handler);
-    return () => {
-      document.removeEventListener('fullscreenchange', handler);
-      document.removeEventListener('webkitfullscreenchange', handler);
-      document.removeEventListener('mozfullscreenchange', handler);
-      document.removeEventListener('MSFullscreenChange', handler);
-    };
-  }, []);
-  const toggleFullscreen = () => {
-    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
-    if (!isFs) {
-      const docEl = document.documentElement;
-      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
-      if (req) {
-        const promise = req.call(docEl);
-        if (promise !== undefined && promise.catch) {
-          promise.catch((err) => console.warn(err));
-        }
-      }
-    } else {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-      if (exit) {
-        const promise = exit.call(document);
-        if (promise !== undefined && promise.catch) {
-          promise.catch((err) => console.warn(err));
-        }
-      }
-    }
-  };
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   const [isEditingSubject, setIsEditingSubject] = useState(false);
   const { isPipActive, togglePip, pipDoc, showPipHelp, setShowPipHelp } = usePictureInPicture({
@@ -572,6 +537,7 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
         timerStyle={settings?.timerStyle || 'default'}
         showProgressBar={settings?.showTimerProgressBar ?? true}
         showSeconds={settings?.showSeconds ?? true}
+        flipTheme={settings?.flipTheme || 'obsidian'}
       />
 
       {/* Ghost Pacer: Race Against Yesterday's You */}

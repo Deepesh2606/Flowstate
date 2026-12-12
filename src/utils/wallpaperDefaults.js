@@ -3,8 +3,8 @@ export const FALLBACK_WALLPAPER = '/defaultpreset.jpg';
 
 export const BUILTIN_WALLPAPERS = [
   {
-    id: 'builtin-obsidian-waves',
-    label: 'Obsidian Waves',
+    id: 'builtin-forest-canopy',
+    label: 'Forest Canopy',
     url: '/defaultpreset.jpg',
     isBuiltin: true,
   },

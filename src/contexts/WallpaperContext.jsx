@@ -32,8 +32,8 @@ const LEGACY_PERSONAL_SELECTED_KEY = 'flowstate_wallpaper_personal_selected';
 const LEGACY_PERSONAL_SELECTED_AT_KEY = 'flowstate_wallpaper_personal_selected_at';
 const LEGACY_GLOBAL_DEFAULT_KEY = 'flowstate_global_default_wallpaper';
 const LEGACY_GLOBAL_DEFAULT_META_KEY = 'flowstate_global_default_meta';
-const GLOBAL_DEFAULT_STORAGE_KEY = 'flowstate_site_default_wallpaper_v2';
-const GLOBAL_DEFAULT_META_KEY = 'flowstate_site_default_meta_v2';
+const GLOBAL_DEFAULT_STORAGE_KEY = 'flowstate_site_default_wallpaper_v3';
+const GLOBAL_DEFAULT_META_KEY = 'flowstate_site_default_meta_v3';
 const GLOBAL_CURATED_CACHE_KEY = 'flowstate_global_curated_cache';
 const CUSTOM_WALLPAPERS_STORAGE_KEY = 'flowstate_custom_wallpapers';
 
@@ -121,6 +121,8 @@ export const WallpaperProvider = ({ children }) => {
       localStorage.removeItem(LEGACY_PERSONAL_SELECTED_AT_KEY);
       localStorage.removeItem(LEGACY_GLOBAL_DEFAULT_KEY);
       localStorage.removeItem(LEGACY_GLOBAL_DEFAULT_META_KEY);
+      localStorage.removeItem('flowstate_site_default_wallpaper_v2');
+      localStorage.removeItem('flowstate_site_default_meta_v2');
     } catch {
       // ignore
     }

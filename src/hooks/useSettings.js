@@ -20,6 +20,9 @@ const DEFAULT_SETTINGS = {
   showGhostPacer: false,
   showSeconds: true,
   clockFormat: '12h', // '12h' | '24h'
+  flipTheme: 'obsidian', // 'obsidian' | 'ivory' | 'titanium' | 'glass'
+  flipSound: false,
+  clockBackdrop: 'wallpaper', // 'wallpaper' | 'obsidian' | 'studio' | 'slate'
   theme: 'dark', // 'dark' | 'light'
   subjectColor: '#06b6d4',
   clockFont: "'Inter', system-ui, sans-serif",

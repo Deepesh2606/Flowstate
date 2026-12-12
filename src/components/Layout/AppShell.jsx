@@ -8,7 +8,8 @@ import ClockTab from '../Timer/ClockTab';
 import { useSettings } from '../../hooks/useSettings';
 import { useFlashcards } from '../../hooks/useFlashcards';
 import { useStats } from '../../hooks/useStats';
-import { IconImage, IconSettings, IconUser, IconHeadphones, IconChat, IconMic, IconEdit, IconMusicNote, IconDockTasks, IconCards, IconFileText } from '../Icons';
+import { IconImage, IconSettings, IconUser, IconHeadphones, IconMinimize } from '../Icons';
+import { useFullscreen, toggleFullscreen, exitFullscreen, getIsFullscreen } from '../../utils/fullscreen';
 import { getWallpaperContrast, isVideoUrl, getOptimizedWallpaperUrl } from '../../utils/imageUtils';
 import FloatingAudioWidget from '../Audio/FloatingAudioWidget';
 import WallpaperPicker from '../WallpaperPicker';
@@ -18,6 +19,7 @@ import AudioDrawer from '../Audio/AudioDrawer';
 import Notepad from '../Notepad/Notepad';
 import LiveRoomsModal from '../Rooms/LiveRoomsModal';
 import CommandPalette from './CommandPalette';
+import RadialToolsDock from './RadialToolsDock';
 import { useToast } from '../Toast/ToastProvider';
 
 const StatsTab = lazy(() => import('../Stats/StatsTab'));
@@ -240,35 +242,39 @@ const AppShell = () => {
     }
   }, [activeTab]);
 
-  // Sync fullscreen state attributes on document element & body
+  // Shared fullscreen state + auto-fade idle HUD while in fullscreen
+  const { isFullscreen } = useFullscreen();
+
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isFs = Boolean(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        document.mozFullScreenElement ||
-        document.msFullscreenElement
-      );
-      if (isFs) {
-        document.documentElement.setAttribute('data-fullscreen', 'true');
-        document.body.classList.add('is-fullscreen');
-      } else {
-        document.documentElement.removeAttribute('data-fullscreen');
-        document.body.classList.remove('is-fullscreen');
-      }
+    if (!isFullscreen) {
+      document.documentElement.removeAttribute('data-fs-idle');
+      return undefined;
+    }
+
+    let idleTimer = null;
+    const markActive = () => {
+      document.documentElement.removeAttribute('data-fs-idle');
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        document.documentElement.setAttribute('data-fs-idle', 'true');
+      }, 2800);
     };
 
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+    markActive();
+    window.addEventListener('mousemove', markActive, { passive: true });
+    window.addEventListener('mousedown', markActive, { passive: true });
+    window.addEventListener('touchstart', markActive, { passive: true });
+    window.addEventListener('keydown', markActive);
+
     return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+      if (idleTimer) clearTimeout(idleTimer);
+      document.documentElement.removeAttribute('data-fs-idle');
+      window.removeEventListener('mousemove', markActive);
+      window.removeEventListener('mousedown', markActive);
+      window.removeEventListener('touchstart', markActive);
+      window.removeEventListener('keydown', markActive);
     };
-  }, []);
+  }, [isFullscreen]);
 
   // Request notification permission once (non-intrusively)
   useEffect(() => {
@@ -285,6 +291,9 @@ const AppShell = () => {
   useEffect(() => {
     const handler = (e) => {
       if (e.key === 'Escape') {
+        if (getIsFullscreen()) {
+          exitFullscreen();
+        }
         setShowSettings(false);
         setShowTasks(false);
         setShowAudioDrawer(false);
@@ -355,28 +364,7 @@ const AppShell = () => {
         setShowStudyReader((v) => !v);
       } else if (key === 'f') {
         e.preventDefault();
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          const docEl = document.documentElement;
-          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
-          if (req) {
-            const promise = req.call(docEl);
-            if (promise !== undefined && promise.catch) {
-              promise.catch((err) => {
-                console.warn('Error attempting to enable fullscreen:', err);
-              });
-            }
-          }
-        } else {
-          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-          if (exit) {
-            const promise = exit.call(document);
-            if (promise !== undefined && promise.catch) {
-              promise.catch((err) => {
-                console.warn('Error attempting to exit fullscreen:', err);
-              });
-            }
-          }
-        }
+        toggleFullscreen();
       }
     };
     window.addEventListener('keydown', handler);
@@ -517,6 +505,21 @@ const AppShell = () => {
 
       {/* App Shell */}
       <div className="app-shell">
+        {/* Floating Exit Fullscreen HUD Button (visible only in Fullscreen, auto-fades when idle) */}
+        {isFullscreen && (
+          <button
+            type="button"
+            className="fs-exit-hud-btn"
+            onClick={() => exitFullscreen()}
+            aria-label="Exit Fullscreen"
+            title="Exit Fullscreen (Esc or F)"
+            data-testid="exit-fullscreen-btn"
+          >
+            <IconMinimize size={15} />
+            <span>Exit Fullscreen</span>
+          </button>
+        )}
+
         {/* Top Bar — Clean 3-Zone Header */}
         <header className="topbar">
           <button
@@ -782,104 +785,36 @@ const AppShell = () => {
           </div>
         )}
 
-        {/* Bottom Left Dock (Tasks, Audio, Notepad, Gemini Chat, Live Voice) */}
-        <div className="bottom-left-dock" role="group" aria-label="Workspace tools">
-          <button
-            type="button"
-            className={`bottom-dock-btn${showTasks ? ' active' : ''}`}
-            onClick={() => setShowTasks((v) => !v)}
-            title="Tasks & Todos (T)"
-            aria-label="Tasks & Todos (T)"
-            id="dock-tasks-btn"
-          >
-            <IconDockTasks size={18} />
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn${showAudioDrawer ? ' active' : ''}`}
-            onClick={() => setShowAudioDrawer((v) => !v)}
-            title="Music Player & Ambience (M)"
-            aria-label="Music Player & Ambience (M)"
-            id="dock-music-btn"
-            style={{ position: 'relative' }}
-          >
-            <IconMusicNote size={18} />
-            {(isAnyPlaying || isPlaybackPaused) && <span className="audio-badge-active" />}
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn${showNotepad ? ' active' : ''}`}
-            onClick={() => setShowNotepad((v) => !v)}
-            title="Notepad (N)"
-            aria-label="Notepad (N)"
-            id="dock-notepad-btn"
-          >
-            <IconEdit size={18} />
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn${showFlashcards ? ' active' : ''}`}
-            onClick={() => setShowFlashcards((v) => !v)}
-            title="Spaced Repetition Flashcards (K)"
-            aria-label="Spaced Repetition Flashcards (K)"
-            id="dock-flashcards-btn"
-            style={{ position: 'relative' }}
-          >
-            <IconCards size={17} />
-            {dueCount > 0 && <span className="fs-dock-due-badge tabular-nums">{dueCount > 99 ? '99+' : dueCount}</span>}
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn${showStudyReader ? ' active' : ''}`}
-            onClick={() => {
-              setShowStudyReader((v) => {
-                if (!v) setShowGeminiDrawer(false);
-                return !v;
-              });
-            }}
-            title="Study Reader — PDF & Notes (P)"
-            aria-label="Study Reader (P)"
-            id="dock-reader-btn"
-          >
-            <IconFileText size={17} />
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn gemini-dock-btn${showGeminiDrawer && geminiDrawerMode === 'chat' ? ' active gemini-dock-btn--active' : ''}`}
-            onClick={() => {
-              setShowStudyReader(false);
-              openGeminiMode('chat');
-            }}
-            id="dock-gemini-chat-btn"
-            data-testid="dock-gemini-chat-btn"
-            title="Gemini Chat (C)"
-            aria-label="Gemini Chat (C)"
-            aria-expanded={showGeminiDrawer && geminiDrawerMode === 'chat'}
-          >
-            <IconChat size={17} />
-          </button>
-
-          <button
-            type="button"
-            className={`bottom-dock-btn gemini-dock-btn gemini-voice-dock-btn${showGeminiDrawer && geminiDrawerMode === 'voice' ? ' active gemini-dock-btn--active' : ''}`}
-            onClick={() => {
-              setShowStudyReader(false);
-              openGeminiMode('voice');
-            }}
-            id="dock-live-voice-btn"
-            data-testid="dock-live-voice-btn"
-            title="Live Voice Conversation (V)"
-            aria-label="Live Voice Conversation (V)"
-            aria-expanded={showGeminiDrawer && geminiDrawerMode === 'voice'}
-          >
-            <IconMic size={17} />
-          </button>
-        </div>
+        {/* Bottom Left Circular Radial Tools Launcher */}
+        <RadialToolsDock
+          showTasks={showTasks}
+          onToggleTasks={() => setShowTasks((v) => !v)}
+          showAudioDrawer={showAudioDrawer}
+          onToggleAudio={() => setShowAudioDrawer((v) => !v)}
+          isAudioActive={isAnyPlaying || isPlaybackPaused}
+          showNotepad={showNotepad}
+          onToggleNotepad={() => setShowNotepad((v) => !v)}
+          showFlashcards={showFlashcards}
+          onToggleFlashcards={() => setShowFlashcards((v) => !v)}
+          dueCount={dueCount}
+          showStudyReader={showStudyReader}
+          onToggleStudyReader={() => {
+            setShowStudyReader((v) => {
+              if (!v) setShowGeminiDrawer(false);
+              return !v;
+            });
+          }}
+          isGeminiChatOpen={showGeminiDrawer && geminiDrawerMode === 'chat'}
+          onToggleGeminiChat={() => {
+            setShowStudyReader(false);
+            openGeminiMode('chat');
+          }}
+          isGeminiVoiceOpen={showGeminiDrawer && geminiDrawerMode === 'voice'}
+          onToggleGeminiVoice={() => {
+            setShowStudyReader(false);
+            openGeminiMode('voice');
+          }}
+        />
 
         {/* Tab Content */}
         <main className="content-area" id={`panel-${activeTab}`} ref={contentAreaRef}>

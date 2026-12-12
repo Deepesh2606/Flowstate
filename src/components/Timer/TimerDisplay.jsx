@@ -12,6 +12,7 @@ const TimerDisplay = ({
   timerStyle = 'default',
   showProgressBar = true,
   showSeconds = true,
+  flipTheme = 'obsidian',
 }) => {
   const isOverHour = timeLeft >= 3600;
   const hours = Math.floor(timeLeft / 3600);

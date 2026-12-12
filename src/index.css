@@ -14595,12 +14595,17 @@ textarea {
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.16) !important;
 }
 
-/* ─── 100% Solid Opaque Machined Split-Flap Clock + Studio Backdrops ────────── */
+/* ─── Mechanical Split-Flap Flip Clock (Fliqlo / Twemco / Braun Calibre) ─────── */
 .live-clock-tab-wrapper {
   position: relative;
-  gap: 18px !important;
-  padding-top: 8px !important;
-  padding-bottom: 18px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px !important;
+  padding: 8px 16px 22px !important;
+  width: 100%;
+  min-height: 100%;
 }
 
 .live-clock-tab-wrapper > *:not(.clock-tab-backdrop) {
@@ -14620,92 +14625,184 @@ textarea {
   transition: opacity 260ms ease;
 }
 
+.clock-tab-backdrop--obsidian {
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, #131317 0%, #09090b 62%, #050507 100%);
+}
+
+.clock-tab-backdrop--obsidian .clock-tab-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0.35) 100%);
+}
+
 .clock-tab-backdrop--studio .clock-tab-backdrop-scrim {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 70% 58% at 50% 44%, rgba(28, 36, 58, 0.16) 0%, rgba(16, 22, 38, 0.56) 100%),
-    linear-gradient(180deg, rgba(18, 24, 42, 0.34) 0%, rgba(18, 24, 42, 0.18) 46%, rgba(16, 22, 38, 0.48) 100%);
+    radial-gradient(ellipse 70% 58% at 50% 44%, rgba(12, 14, 22, 0.24) 0%, rgba(6, 8, 14, 0.72) 100%),
+    linear-gradient(180deg, rgba(8, 10, 16, 0.42) 0%, rgba(8, 10, 16, 0.22) 48%, rgba(6, 8, 14, 0.58) 100%);
 }
 
 .clock-tab-backdrop--slate {
   background:
-    radial-gradient(circle at 22% 18%, rgba(125, 162, 224, 0.28) 0%, transparent 48%),
-    radial-gradient(circle at 80% 78%, rgba(99, 132, 204, 0.24) 0%, transparent 52%),
-    linear-gradient(145deg, #2b3854 0%, #202a42 52%, #192237 100%);
+    radial-gradient(circle at 22% 18%, rgba(125, 162, 224, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 80% 78%, rgba(99, 132, 204, 0.14) 0%, transparent 52%),
+    linear-gradient(145deg, #1c2436 0%, #141a28 52%, #0e131e 100%);
 }
 
 .clock-tab-backdrop--slate .clock-tab-backdrop-scrim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 68% 55% at 50% 46%, rgba(255, 255, 255, 0.05) 0%, rgba(12, 18, 32, 0.22) 100%);
+  background: radial-gradient(ellipse 68% 55% at 50% 46%, rgba(255, 255, 255, 0.03) 0%, rgba(8, 12, 22, 0.34) 100%);
 }
 
-.clock-tab-backdrop--dusk {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(196, 152, 198, 0.3) 0%, transparent 46%),
-    radial-gradient(circle at 82% 24%, rgba(129, 156, 224, 0.28) 0%, transparent 48%),
-    radial-gradient(circle at 52% 85%, rgba(217, 158, 130, 0.2) 0%, transparent 50%),
-    linear-gradient(150deg, #323352 0%, #262c47 54%, #1f253c 100%);
-}
-
-.clock-tab-backdrop--dusk .clock-tab-backdrop-scrim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 70% 56% at 50% 46%, rgba(255, 255, 255, 0.04) 0%, rgba(16, 18, 34, 0.24) 100%);
-}
-
-/* Clock mode switcher: 100% solid opaque slate (zero translucency) */
+/* Clock mode switcher */
 .live-clock-tab-wrapper .liquid-pill-track {
-  background: #232c42 !important;
-  border: 1px solid #455477 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 12px 26px -10px rgba(10, 16, 30, 0.48) !important;
+  background: rgba(20, 22, 28, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55) !important;
 }
 
 .live-clock-tab-wrapper .liquid-pill-btn {
-  color: #cbd5e1 !important;
+  color: rgba(228, 228, 234, 0.72) !important;
 }
 
 .live-clock-tab-wrapper .liquid-pill-btn.active {
-  background: #3d4b6e !important;
+  background: rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
 }
 
+.flip-clock-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Proportional Split-Flap Sizing Tokens */
+.flip-clock-container,
 .live-flip-clock-container {
-  gap: clamp(10px, 1.5vw, 20px) !important;
+  --fc-h: clamp(148px, min(23vw, 39vh), 276px);
+  --fc-w: calc(var(--fc-h) * 0.94);
+  --fc-r: clamp(14px, 1.8vw, 24px);
+  --fc-font-size: calc(var(--fc-h) * 0.81);
+  --fc-gap: clamp(10px, 1.8vw, 22px);
+  --fc-card-bg: #0c0c0e;
+  --fc-card-border: rgba(255, 255, 255, 0.085);
+  --fc-top-bg: linear-gradient(180deg, #1d1d21 0%, #161619 100%);
+  --fc-bot-bg: linear-gradient(180deg, #131316 0%, #0f0f12 100%);
+  --fc-digit-color: #efefef;
+  --fc-digit-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+  --fc-seam-bg: #040406;
+  --fc-seam-hi: rgba(255, 255, 255, 0.065);
+  --fc-hinge-bg: linear-gradient(180deg, #323238 0%, #1a1a1f 55%, #0b0b0e 100%);
+  --fc-hinge-border: #050507;
+  --fc-corner-color: rgba(239, 239, 244, 0.68);
+  --fc-dot-color: rgba(240, 240, 245, 0.48);
+  --fc-stack-edge: rgba(255, 255, 255, 0.06);
+
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--fc-gap) !important;
+  margin-bottom: 0 !important;
   padding: 6px 4px;
-  align-items: flex-end !important;
+  perspective: 1800px;
+  filter: none !important;
 }
 
-.flip-card-unit.flip-card-ampm-unit {
-  align-self: flex-end !important;
-  margin-top: 0 !important;
+.flip-clock-container--three {
+  --fc-h: clamp(128px, min(18.8vw, 35vh), 238px);
+  --fc-w: calc(var(--fc-h) * 0.93);
+  --fc-r: clamp(12px, 1.5vw, 20px);
+  --fc-font-size: calc(var(--fc-h) * 0.79);
+  --fc-gap: clamp(8px, 1.4vw, 18px);
+}
+
+/* Finish 2: Warm Matte Ivory (Braun / Twemco) */
+.flip-clock-container[data-flip-theme="ivory"] {
+  --fc-card-bg: #cbc6ba;
+  --fc-card-border: rgba(255, 255, 255, 0.65);
+  --fc-top-bg: linear-gradient(180deg, #f8f6f1 0%, #efece4 100%);
+  --fc-bot-bg: linear-gradient(180deg, #e7e3da 0%, #ded9ce 100%);
+  --fc-digit-color: #161619;
+  --fc-digit-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  --fc-seam-bg: #b4afa3;
+  --fc-seam-hi: rgba(255, 255, 255, 0.7);
+  --fc-hinge-bg: linear-gradient(180deg, #c4bfb4 0%, #999387 55%, #757066 100%);
+  --fc-hinge-border: #878277;
+  --fc-corner-color: rgba(22, 22, 26, 0.62);
+  --fc-dot-color: rgba(245, 243, 238, 0.65);
+  --fc-stack-edge: rgba(24, 24, 28, 0.16);
+}
+
+/* Finish 3: Anodized Titanium Graphite */
+.flip-clock-container[data-flip-theme="titanium"] {
+  --fc-card-bg: #12161e;
+  --fc-card-border: rgba(148, 163, 184, 0.22);
+  --fc-top-bg: linear-gradient(180deg, #2d3444 0%, #232936 100%);
+  --fc-bot-bg: linear-gradient(180deg, #1d232f 0%, #171c26 100%);
+  --fc-digit-color: #f8fafc;
+  --fc-digit-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+  --fc-seam-bg: #0b0e14;
+  --fc-seam-hi: rgba(255, 255, 255, 0.09);
+  --fc-hinge-bg: linear-gradient(180deg, #525f7a 0%, #2c3547 55%, #141923 100%);
+  --fc-hinge-border: #0a0d13;
+  --fc-corner-color: rgba(226, 232, 240, 0.68);
+  --fc-dot-color: rgba(226, 232, 240, 0.5);
+  --fc-stack-edge: rgba(148, 163, 184, 0.14);
+}
+
+/* Finish 4: Smoked Frosted Glass */
+.flip-clock-container[data-flip-theme="glass"] {
+  --fc-card-bg: rgba(10, 12, 18, 0.36);
+  --fc-card-border: rgba(255, 255, 255, 0.18);
+  --fc-top-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --fc-bot-bg: linear-gradient(180deg, rgba(12, 14, 22, 0.38) 0%, rgba(8, 10, 16, 0.48) 100%);
+  --fc-digit-color: #ffffff;
+  --fc-digit-shadow: 0 3px 16px rgba(0, 0, 0, 0.45);
+  --fc-seam-bg: rgba(0, 0, 0, 0.55);
+  --fc-seam-hi: rgba(255, 255, 255, 0.18);
+  --fc-hinge-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.12) 100%);
+  --fc-hinge-border: rgba(0, 0, 0, 0.35);
+  --fc-corner-color: rgba(255, 255, 255, 0.78);
+  --fc-dot-color: rgba(255, 255, 255, 0.62);
+  --fc-stack-edge: rgba(255, 255, 255, 0.16);
+}
+
+.flip-card-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
 }
 
 .flip-card-wrapper {
   position: relative !important;
-  width: clamp(122px, 15.8vw, 196px) !important;
-  height: clamp(140px, 18.2vw, 222px) !important;
-  background: #1b2234 !important;
-  border-radius: 22px !important;
-  border: 1px solid #4a597c !important;
+  width: var(--fc-w) !important;
+  height: var(--fc-h) !important;
+  background: var(--fc-card-bg) !important;
+  border-radius: var(--fc-r) !important;
+  border: 1px solid var(--fc-card-border) !important;
+  perspective: 1400px !important;
+  transform-style: preserve-3d !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow:
-    0 28px 50px -16px rgba(10, 15, 28, 0.62),
-    0 10px 18px -8px rgba(10, 15, 28, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -2px 0 rgba(10, 15, 28, 0.45) !important;
+    0 26px 52px -18px rgba(0, 0, 0, 0.72),
+    0 12px 22px -10px rgba(0, 0, 0, 0.52),
+    0 2px 0 0 var(--fc-stack-edge),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   opacity: 1 !important;
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), height 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.flip-card-wrapper.flip-ampm-wrapper {
-  width: clamp(72px, 9vw, 108px) !important;
-  height: clamp(92px, 11.4vw, 134px) !important;
-  border-radius: 16px !important;
+.flip-clock-container[data-flip-theme="glass"] .flip-card-wrapper {
+  backdrop-filter: blur(22px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
 }
 
 .flip-card-wrapper::before,
@@ -14714,200 +14811,431 @@ textarea {
   content: none !important;
 }
 
+/* Subtle bottom stack bevel suggesting physical flip leaves inside housing */
+.flip-card-stack-edge {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -4px;
+  height: 4px;
+  border-bottom-left-radius: calc(var(--fc-r) * 0.5);
+  border-bottom-right-radius: calc(var(--fc-r) * 0.5);
+  background: var(--fc-card-bg);
+  border: 1px solid var(--fc-card-border);
+  border-top: none;
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .flip-flap {
-  background: #232c42 !important;
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
   border: none !important;
+  backface-visibility: hidden !important;
+  -webkit-backface-visibility: hidden !important;
+  display: flex !important;
+  justify-content: center;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 1 !important;
 }
 
-.flip-flap span {
-  font-family: var(--font-ui) !important;
-  font-size: clamp(4.1rem, 8.2vw, 7.1rem) !important;
+.flip-flap .flip-digit,
+.flip-flap > span:not(.flip-corner-badge) {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-size: var(--fc-font-size) !important;
   font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums !important;
-  color: #f8fafc !important;
-  text-shadow: 0 2px 6px rgba(10, 15, 28, 0.35) !important;
-}
-
-.flip-ampm-wrapper .flip-flap span {
-  font-size: clamp(1.65rem, 3vw, 2.55rem) !important;
-  letter-spacing: 0.04em !important;
-  color: #e2e8f0 !important;
+  color: var(--fc-digit-color) !important;
+  text-shadow: var(--fc-digit-shadow) !important;
+  user-select: none;
 }
 
 .flip-top-static,
 .flip-leaf-top {
-  background: linear-gradient(180deg, #364362 0%, #2d3854 100%) !important;
-  border-top-left-radius: 21px !important;
-  border-top-right-radius: 21px !important;
-  border-bottom: 1px solid #161c2b !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  top: 0;
+  background: var(--fc-top-bg) !important;
+  border-top-left-radius: calc(var(--fc-r) - 1px) !important;
+  border-top-right-radius: calc(var(--fc-r) - 1px) !important;
+  border-bottom: 1px solid var(--fc-seam-bg) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  transform-origin: 50% 100% !important;
 }
 
-.flip-ampm-wrapper .flip-top-static,
-.flip-ampm-wrapper .flip-leaf-top {
-  border-top-left-radius: 15px !important;
-  border-top-right-radius: 15px !important;
+.flip-top-static .flip-digit,
+.flip-leaf-top .flip-digit,
+.flip-top-static > span:not(.flip-corner-badge),
+.flip-leaf-top > span:not(.flip-corner-badge) {
+  top: 0;
+  transform: translateY(-2%);
 }
 
 .flip-bottom-static,
 .flip-leaf-bottom {
-  background: linear-gradient(180deg, #27314a 0%, #20283d 100%) !important;
-  border-bottom-left-radius: 21px !important;
-  border-bottom-right-radius: 21px !important;
-  border-top: 1px solid #3f4e70 !important;
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05) !important;
+  bottom: 0;
+  background: var(--fc-bot-bg) !important;
+  border-bottom-left-radius: calc(var(--fc-r) - 1px) !important;
+  border-bottom-right-radius: calc(var(--fc-r) - 1px) !important;
+  border-top: 1px solid var(--fc-seam-hi) !important;
+  box-shadow: inset 0 -2px 6px rgba(0, 0, 0, 0.2) !important;
+  transform-origin: 50% 0% !important;
 }
 
-.flip-ampm-wrapper .flip-bottom-static,
-.flip-ampm-wrapper .flip-leaf-bottom {
-  border-bottom-left-radius: 15px !important;
-  border-bottom-right-radius: 15px !important;
+.flip-bottom-static .flip-digit,
+.flip-leaf-bottom .flip-digit,
+.flip-bottom-static > span:not(.flip-corner-badge),
+.flip-leaf-bottom > span:not(.flip-corner-badge) {
+  bottom: 0;
+  transform: translateY(-2%);
 }
 
-.flip-divider-seam {
-  background: #141927 !important;
-  height: 3px !important;
-  margin-top: -1.5px !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+/* Fliqlo-style embedded AM/PM indicator inside top-left corner of Hours tile */
+.flip-flap span.flip-corner-badge,
+.flip-corner-badge {
+  position: absolute !important;
+  right: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: inline-block !important;
+  z-index: 4;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-size: clamp(11px, calc(var(--fc-h) * 0.082), 21px) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  line-height: 1 !important;
+  color: var(--fc-corner-color) !important;
+  text-shadow: none !important;
+  pointer-events: none;
+}
+
+.flip-flap span.flip-corner-badge--tl,
+.flip-corner-badge--tl {
+  top: clamp(12px, calc(var(--fc-h) * 0.068), 22px) !important;
+  left: clamp(14px, calc(var(--fc-w) * 0.08), 26px) !important;
+  bottom: auto !important;
+}
+
+.flip-flap span.flip-corner-badge--bl,
+.flip-corner-badge--bl {
+  bottom: clamp(12px, calc(var(--fc-h) * 0.068), 22px) !important;
+  left: clamp(14px, calc(var(--fc-w) * 0.08), 26px) !important;
+  top: auto !important;
+}
+
+/* Two-stage mechanical gravity rotation (zero mid-flip pause, zero snap glitch) */
+.flip-leaf-top {
+  display: flex !important;
+  z-index: 5 !important;
+  will-change: transform;
+  animation: flipMechanicalTop 255ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards !important;
+}
+
+.flip-leaf-bottom {
+  display: flex !important;
   z-index: 6 !important;
+  transform: rotateX(90deg);
+  will-change: transform;
+  animation: flipMechanicalBottom 310ms cubic-bezier(0.215, 0.61, 0.355, 1) 248ms forwards !important;
+}
+
+/* Dynamic shadow veils on moving flaps (compositor-only opacity) */
+.flip-leaf-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.flip-leaf-shade--top {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.72) 100%);
+  opacity: 0;
+  animation: flipShadeTop 255ms ease-in forwards;
+}
+
+.flip-leaf-shade--bottom {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.08) 100%);
+  opacity: 0.75;
+  animation: flipShadeBottom 310ms ease-out 248ms forwards;
+}
+
+.flip-cast-shadow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0) 68%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  animation: flipCastShadow 520ms ease-out forwards;
+}
+
+@keyframes flipMechanicalTop {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flipMechanicalBottom {
+  0% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+@keyframes flipShadeTop {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes flipShadeBottom {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flipCastShadow {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.62;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-leaf-top,
+  .flip-leaf-bottom,
+  .flip-leaf-shade,
+  .flip-cast-shadow {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* Crisp recessed center split seam (always above moving leaves) */
+.flip-divider-seam {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: clamp(2.5px, calc(var(--fc-h) * 0.015), 4px) !important;
+  margin-top: calc(clamp(2.5px, calc(var(--fc-h) * 0.015), 4px) * -0.5) !important;
+  background: var(--fc-seam-bg) !important;
+  box-shadow: 0 1px 0 var(--fc-seam-hi) !important;
+  z-index: 10 !important;
+  pointer-events: none;
 }
 
 /* Machined split-flap side hinge pins */
 .flip-hinge {
   position: absolute;
   top: 50%;
-  width: 6px;
-  height: 16px;
-  margin-top: -8px;
+  width: clamp(5px, calc(var(--fc-w) * 0.032), 9px);
+  height: clamp(14px, calc(var(--fc-h) * 0.095), 28px);
+  transform: translateY(-50%);
   border-radius: 3px;
-  background: linear-gradient(180deg, #4b5b80 0%, #252e45 55%, #161c2b 100%);
-  border: 1px solid #141927;
-  z-index: 8;
+  background: var(--fc-hinge-bg);
+  border: 1px solid var(--fc-hinge-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  z-index: 11;
   pointer-events: none;
 }
 
 .flip-hinge--left {
-  left: -1px;
+  left: -2px;
 }
 
 .flip-hinge--right {
-  right: -1px;
+  right: -2px;
 }
 
-.flip-ampm-wrapper .flip-hinge {
-  width: 5px;
-  height: 12px;
-  margin-top: -6px;
+/* Refined dual-dot mechanical colon separator */
+.flip-clock-dots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, calc(var(--fc-h) * 0.11), 28px);
+  flex-shrink: 0;
 }
 
-.flip-clock-colon {
-  font-family: var(--font-ui) !important;
-  font-size: clamp(2.4rem, 4.6vw, 4rem) !important;
-  color: #e2e8f0 !important;
-  text-shadow: 0 4px 14px rgba(10, 15, 28, 0.35) !important;
-  animation: none !important;
-  opacity: 0.9 !important;
-  align-self: center !important;
-  margin-bottom: 22px !important;
+.flip-clock-dots span {
+  display: block;
+  width: clamp(6px, calc(var(--fc-h) * 0.04), 12px);
+  height: clamp(6px, calc(var(--fc-h) * 0.04), 12px);
+  border-radius: 50%;
+  background: var(--fc-dot-color);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-/* Clean unboxed metadata under each flip card */
+/* Stopwatch MS mini-card */
+.flip-card-wrapper.flip-ms-wrapper {
+  width: calc(var(--fc-w) * 0.52) !important;
+}
+
+.flip-card-wrapper.flip-ms-wrapper .flip-digit {
+  font-size: calc(var(--fc-font-size) * 0.42) !important;
+}
+
+/* Clean unboxed caption under timer flip cards */
 .flip-card-label {
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   padding: 0 !important;
-  margin-top: 9px !important;
+  margin-top: 10px !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
-  color: rgba(241, 245, 249, 0.84) !important;
-  font-family: var(--font-ui) !important;
+  color: rgba(241, 245, 249, 0.65) !important;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.12em !important;
-  text-shadow: 0 1px 6px rgba(10, 15, 28, 0.45) !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* 100% Solid opaque date bar (zero translucency, cool slate) */
-.live-date-capsule,
-.live-date-capsule:hover {
-  background: #232c42 !important;
-  border: 1px solid #455477 !important;
-  border-radius: 12px !important;
-  padding: 8px 18px !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 12px 26px -10px rgba(10, 15, 28, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  color: #f8fafc !important;
+/* Quiet unboxed editorial date line */
+.live-date-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(13px, 1.2vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(244, 244, 248, 0.72);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.48);
+  user-select: none;
 }
 
-.live-day-text,
-.live-full-date-text {
-  color: #f8fafc !important;
-  font-weight: 600 !important;
+.live-date-day {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
 }
 
-.live-clock-controls {
-  gap: 8px !important;
-  margin-top: 0 !important;
+.live-date-sep {
+  opacity: 0.45;
+}
+
+.clock-exam-strip {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: rgba(241, 245, 249, 0.72);
 }
 
-/* 100% Solid opaque clock controls (zero translucency, cool slate) */
+.clock-exam-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clock-exam-days {
+  color: rgba(255, 255, 255, 0.94);
+  font-weight: 600;
+}
+
+/* Desk clock controls toolbar */
+.live-clock-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-top: 2px !important;
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+
 .live-clock-controls .flocus-ctrl-btn {
   height: 38px !important;
-  min-width: 44px !important;
-  padding: 0 13px !important;
+  min-width: 40px !important;
+  width: auto;
+  padding: 0 12px !important;
   border-radius: 10px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  background: #232c42 !important;
-  border: 1px solid #455477 !important;
-  color: #e2e8f0 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 10px 22px -10px rgba(10, 15, 28, 0.45) !important;
+  background: rgba(24, 26, 34, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: rgba(244, 244, 248, 0.9) !important;
+  text-shadow: none !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55) !important;
+  white-space: nowrap;
 }
 
 .live-clock-controls .flocus-ctrl-btn:hover {
-  background: #2e3955 !important;
-  border-color: #5b6e98 !important;
+  background: rgba(38, 42, 54, 0.95) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
   color: #ffffff !important;
 }
 
-.live-clock-controls .clock-format-toggle-btn.active-mode,
-.live-clock-controls .clock-seconds-toggle-btn.active-mode {
-  background: #f8fafc !important;
-  border-color: #f8fafc !important;
-  color: #161d2e !important;
+.live-clock-controls .flocus-ctrl-btn.active-mode {
+  background: #f4f4f5 !important;
+  border-color: #f4f4f5 !important;
+  color: #111114 !important;
 }
 
-/* Solid opaque clock backdrop selector */
+/* Segmented Flip Finish & Backdrop Switchers */
+.clock-finish-switcher,
 .clock-backdrop-switcher {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   height: 38px;
   padding: 3px;
   border-radius: 10px;
-  background: #232c42;
-  border: 1px solid #455477;
-  box-shadow: 0 10px 22px -10px rgba(10, 15, 28, 0.45);
+  background: rgba(22, 24, 30, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
 }
 
+.clock-finish-btn,
 .clock-backdrop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 30px;
   padding: 0 10px;
   border-radius: 7px;
   border: none;
   background: transparent;
-  color: #cbd5e1;
+  color: rgba(228, 228, 235, 0.72);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -14915,14 +15243,240 @@ textarea {
   transition: background-color 140ms ease, color 140ms ease;
 }
 
+.clock-finish-btn:hover,
 .clock-backdrop-btn:hover {
   color: #ffffff;
-  background: #2e3955;
+  background: rgba(255, 255, 255, 0.08);
 }
 
+.clock-finish-btn.active,
 .clock-backdrop-btn.active {
-  background: #f8fafc;
-  color: #161d2e;
+  background: #f4f4f5;
+  color: #111114;
+}
+
+.clock-finish-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.clock-finish-btn.active .clock-finish-swatch {
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+/* ─── Fullscreen Desk Mode (Native + Seamless Immersive Fallback) ───────────── */
+.fs-exit-hud-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 18, 24, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: rgba(248, 250, 252, 0.92);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.65);
+  transition: opacity 260ms ease, transform 200ms ease, background-color 160ms ease;
+}
+
+.fs-exit-hud-btn:hover {
+  background: rgba(30, 34, 46, 0.94);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Hide all app chrome in Fullscreen (including bottom-left-dock & floating widgets) */
+:fullscreen .topbar,
+:fullscreen .floating-controls,
+:fullscreen .top-right-controls,
+:fullscreen .tab-bar,
+:fullscreen .right-side-nav,
+:fullscreen .bottom-left-controls,
+:fullscreen .bottom-left-dock,
+:fullscreen .bottom-left-notepad-floating,
+:fullscreen .floating-audio-widget,
+:fullscreen .liquid-pills-wrapper,
+:fullscreen .keyboard-hints,
+:fullscreen .motivational-quote,
+:fullscreen .timer-exams-container,
+:fullscreen .clock-exam-strip,
+:fullscreen .current-focus-prompt-btn,
+[data-fullscreen="true"] .topbar,
+[data-fullscreen="true"] .floating-controls,
+[data-fullscreen="true"] .top-right-controls,
+[data-fullscreen="true"] .tab-bar,
+[data-fullscreen="true"] .right-side-nav,
+[data-fullscreen="true"] .bottom-left-controls,
+[data-fullscreen="true"] .bottom-left-dock,
+[data-fullscreen="true"] .bottom-left-notepad-floating,
+[data-fullscreen="true"] .floating-audio-widget,
+[data-fullscreen="true"] .liquid-pills-wrapper,
+[data-fullscreen="true"] .keyboard-hints,
+[data-fullscreen="true"] .motivational-quote,
+[data-fullscreen="true"] .timer-exams-container,
+[data-fullscreen="true"] .clock-exam-strip,
+[data-fullscreen="true"] .current-focus-prompt-btn,
+body.is-fullscreen .topbar,
+body.is-fullscreen .floating-controls,
+body.is-fullscreen .top-right-controls,
+body.is-fullscreen .tab-bar,
+body.is-fullscreen .right-side-nav,
+body.is-fullscreen .bottom-left-controls,
+body.is-fullscreen .bottom-left-dock,
+body.is-fullscreen .bottom-left-notepad-floating,
+body.is-fullscreen .floating-audio-widget,
+body.is-fullscreen .liquid-pills-wrapper,
+body.is-fullscreen .keyboard-hints,
+body.is-fullscreen .motivational-quote,
+body.is-fullscreen .timer-exams-container,
+body.is-fullscreen .clock-exam-strip,
+body.is-fullscreen .current-focus-prompt-btn {
+  display: none !important;
+}
+
+/* Dead-center zero-scroll fullscreen stage for Clock & Timer */
+[data-fullscreen="true"] .content-area#panel-clock,
+[data-fullscreen="true"] .content-area#panel-timer,
+body.is-fullscreen .content-area#panel-clock,
+body.is-fullscreen .content-area#panel-timer {
+  padding: 0 !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+[data-fullscreen="true"] #panel-clock .tab-content:not([style*="display: none"]),
+[data-fullscreen="true"] #panel-timer .tab-content:not([style*="display: none"]),
+body.is-fullscreen #panel-clock .tab-content:not([style*="display: none"]),
+body.is-fullscreen #panel-timer .tab-content:not([style*="display: none"]) {
+  padding: 24px !important;
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+[data-fullscreen="true"] .live-clock-tab-wrapper,
+body.is-fullscreen .live-clock-tab-wrapper {
+  padding: 0 !important;
+  gap: clamp(18px, 3vh, 32px) !important;
+  justify-content: center !important;
+  min-height: 100% !important;
+}
+
+/* Monumental Fliqlo Desk Clock scale-up in Fullscreen */
+[data-fullscreen="true"] .flip-clock-container,
+body.is-fullscreen .flip-clock-container,
+:fullscreen .flip-clock-container {
+  --fc-h: clamp(200px, min(36vw, 60vh), 440px);
+  --fc-w: calc(var(--fc-h) * 0.94);
+  --fc-r: clamp(18px, 2.4vw, 32px);
+  --fc-font-size: calc(var(--fc-h) * 0.82);
+  --fc-gap: clamp(14px, 2.4vw, 34px);
+}
+
+[data-fullscreen="true"] .flip-clock-container--three,
+body.is-fullscreen .flip-clock-container--three,
+:fullscreen .flip-clock-container--three {
+  --fc-h: clamp(154px, min(25.5vw, 52vh), 348px);
+  --fc-w: calc(var(--fc-h) * 0.93);
+  --fc-r: clamp(15px, 2vw, 26px);
+  --fc-font-size: calc(var(--fc-h) * 0.80);
+  --fc-gap: clamp(10px, 1.8vw, 24px);
+}
+
+[data-fullscreen="true"] .live-date-line,
+body.is-fullscreen .live-date-line {
+  font-size: clamp(15px, 1.5vw, 20px);
+  letter-spacing: 0.06em;
+}
+
+/* Auto-fade controls & Exit HUD cleanly when pointer is idle in Fullscreen */
+[data-fullscreen="true"] .live-clock-controls {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  flex-wrap: nowrap;
+}
+
+[data-fullscreen="true"][data-fs-idle="true"] {
+  cursor: none;
+}
+
+[data-fullscreen="true"][data-fs-idle="true"] .fs-exit-hud-btn,
+[data-fullscreen="true"][data-fs-idle="true"] .live-clock-controls,
+[data-fullscreen="true"][data-fs-idle="true"] #panel-timer .flocus-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Mobile & Compact Viewport Refinements */
+@media (max-width: 680px) {
+  .flip-clock-container,
+  .live-flip-clock-container {
+    --fc-h: clamp(120px, 39vw, 172px);
+    --fc-w: calc(var(--fc-h) * 0.92);
+    --fc-r: 14px;
+    --fc-font-size: calc(var(--fc-h) * 0.80);
+    --fc-gap: 10px;
+  }
+
+  .flip-clock-container--three {
+    --fc-h: clamp(88px, 27vw, 126px);
+    --fc-w: calc(var(--fc-h) * 0.90);
+    --fc-r: 11px;
+    --fc-font-size: calc(var(--fc-h) * 0.78);
+    --fc-gap: 6px;
+  }
+
+  [data-fullscreen="true"] .flip-clock-container,
+  body.is-fullscreen .flip-clock-container {
+    --fc-h: clamp(134px, 42vw, 200px);
+  }
+
+  [data-fullscreen="true"] .flip-clock-container--three,
+  body.is-fullscreen .flip-clock-container--three {
+    --fc-h: clamp(92px, 28vw, 140px);
+  }
+
+  .clock-finish-btn span:not(.clock-finish-swatch) {
+    display: none;
+  }
+
+  .clock-finish-btn {
+    padding: 0 8px;
+  }
+
+  .fs-exit-hud-btn {
+    top: 12px;
+    right: 12px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
 }
 
 /* ─── Stats & History Tab (Luminous Frosted Slate Cards, Not Blacky) ────────── */
@@ -18321,7 +18875,252 @@ textarea {
   }
 }
 
+/* ─── Minimal Circular Radial Orbital Dock (Bottom-Left) ────────────────────── */
+.bottom-left-dock.radial-dock {
+  position: fixed !important;
+  left: 22px !important;
+  bottom: 22px !important;
+  width: 48px !important;
+  height: 48px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  display: block !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  z-index: 620 !important;
+  pointer-events: none;
+}
 
+.radial-dock-hub {
+  position: absolute;
+  inset: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 18, 24, 0.82);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  color: rgba(244, 244, 248, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 6;
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
 
+.radial-dock-hub:hover {
+  transform: scale(1.06);
+  background: rgba(26, 30, 40, 0.94);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
 
+.radial-dock-hub.has-active:not(.is-open) {
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
 
+.radial-dock-hub.is-open {
+  background: #f4f4f5;
+  color: #111114;
+  border-color: #f4f4f5;
+  transform: rotate(90deg);
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.7);
+}
+
+.radial-dock-hub-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radial-hub-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #38bdf8;
+  color: #090d16;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+/* Concentric orbital guide arcs */
+.radial-dock-guides {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 180px;
+  height: 180px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transform: scale(0.75);
+  transform-origin: 24px 156px;
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.radial-dock--open .radial-dock-guides {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.radial-dock-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.11);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+
+.radial-dock-ring--outer {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+/* Satellite Circular Orbital Items */
+.radial-dock-item {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 20, 28, 0.88);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  color: rgba(240, 242, 248, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0) scale(0.45);
+  box-shadow:
+    0 10px 24px -8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms),
+    opacity 180ms ease var(--delay, 0ms),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.radial-dock--open .radial-dock-item {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(var(--tx), var(--ty), 0) scale(1);
+}
+
+.radial-dock--open .radial-dock-item:hover,
+.radial-dock--open .radial-dock-item:focus-visible {
+  transform: translate3d(var(--tx), var(--ty), 0) scale(1.12);
+  background: rgba(34, 38, 52, 0.96);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  z-index: 7;
+  transition-delay: 0ms;
+}
+
+.radial-dock-item.active {
+  background: #f4f4f5;
+  color: #111114;
+  border-color: #f4f4f5;
+}
+
+.radial-dock-item--accent {
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.radial-dock-item--accent.active {
+  background: #38bdf8;
+  color: #08101c;
+  border-color: #38bdf8;
+}
+
+/* Floating minimal readout caption (no pill clutter on each icon) */
+.radial-dock-caption {
+  position: absolute;
+  left: 60px;
+  bottom: 184px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: rgba(14, 16, 22, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: rgba(248, 250, 252, 0.94);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+}
+
+.radial-dock-caption-sep {
+  opacity: 0.4;
+}
+
+.radial-dock-caption kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.72);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* Matching circular bottom-right controls (Wallpapers + Settings) */
+.floating-controls .bottom-dock-btn {
+  border-radius: 50% !important;
+  width: 44px !important;
+  height: 44px !important;
+}
+
+@media (max-width: 768px) {
+  .bottom-left-dock.radial-dock {
+    left: 14px !important;
+    bottom: 84px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radial-dock-hub,
+  .radial-dock-item,
+  .radial-dock-guides {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
