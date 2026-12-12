@@ -1,31 +1,23 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import FlipCard from './FlipCard';
-import { IconMaximize, IconMinimize, IconPip, IconSettings } from '../Icons';
+import { IconMaximize, IconMinimize, IconPip } from '../Icons';
 import { useFullscreen } from '../../utils/fullscreen';
-import clockDeskBackdrop from '../../assets/images/clock_desk_backdrop_1795734226870.jpg';
-
-const CLOCK_BACKDROPS = [
-  { id: 'obsidian', label: 'Pure' },
-  { id: 'studio', label: 'Studio' },
-  { id: 'slate', label: 'Nordic' },
-  { id: 'wallpaper', label: 'App BG' },
-];
 
 const FLIP_FINISHES = [
   { id: 'obsidian', label: 'Obsidian', swatch: '#141416' },
   { id: 'ivory', label: 'Ivory', swatch: '#ebe7de' },
-  { id: 'titanium', label: 'Titanium', swatch: '#272d38' },
-  { id: 'glass', label: 'Glass', swatch: 'rgba(255,255,255,0.22)' },
+  { id: 'glass', label: 'Glass', swatch: 'rgba(255,255,255,0.28)' },
 ];
 
-const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpenSettings, isActive = true }) => {
+const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isActive = true }) => {
   const [time, setTime] = useState(() => new Date());
   const [is12Hour, setIs12Hour] = useState(() => (settings?.clockFormat || '12h') === '12h');
   const [showSeconds, setShowSeconds] = useState(() => settings?.showSeconds ?? true);
-  const [flipTheme, setFlipTheme] = useState(() => settings?.flipTheme || 'obsidian');
+  const [flipTheme, setFlipTheme] = useState(() => {
+    const saved = settings?.flipTheme;
+    return FLIP_FINISHES.some((f) => f.id === saved) ? saved : 'obsidian';
+  });
   const [flipSound, setFlipSound] = useState(() => settings?.flipSound ?? false);
-  const [clockBackdrop, setClockBackdrop] = useState(() => settings?.clockBackdrop || 'wallpaper');
   const [isPipActive, setIsPipActive] = useState(false);
 
   const { isFullscreen, toggleFullscreen } = useFullscreen();
@@ -42,7 +34,6 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
     showSecondsRef.current = showSeconds;
   }, [showSeconds]);
 
-  // Sync with settings prop changes
   useEffect(() => {
     if (settings?.clockFormat) {
       setIs12Hour(settings.clockFormat === '12h');
@@ -56,13 +47,7 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
   }, [settings?.showSeconds]);
 
   useEffect(() => {
-    if (settings?.clockBackdrop) {
-      setClockBackdrop(settings.clockBackdrop);
-    }
-  }, [settings?.clockBackdrop]);
-
-  useEffect(() => {
-    if (settings?.flipTheme) {
+    if (settings?.flipTheme && FLIP_FINISHES.some((f) => f.id === settings.flipTheme)) {
       setFlipTheme(settings.flipTheme);
     }
   }, [settings?.flipTheme]);
@@ -105,11 +90,6 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
     const nextSec = !showSeconds;
     setShowSeconds(nextSec);
     onUpdateSettings?.({ showSeconds: nextSec });
-  };
-
-  const handleBackdropChange = (nextBackdrop) => {
-    setClockBackdrop(nextBackdrop);
-    onUpdateSettings?.({ clockBackdrop: nextBackdrop });
   };
 
   const handleFlipThemeChange = (nextTheme) => {
@@ -189,7 +169,6 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
           hDisp = hRaw % 12 || 12;
         }
 
-        // Matte obsidian background
         ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -225,7 +204,6 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
             ctx.fillText(meridiem, x + 12, startY + 12);
           }
 
-          // Split seam
           ctx.fillStyle = '#09090b';
           ctx.fillRect(x, startY + cardH / 2 - 1.5, cardW, 3);
         });
@@ -253,31 +231,15 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
     }
   };
 
-  const backdropHost = typeof document !== 'undefined' ? document.getElementById('clock-backdrop-host') : null;
   const isFlipStyle = (settings?.clockStyle || 'flip') === 'flip';
 
   return (
     <div
       className="live-clock-tab-wrapper"
-      data-clock-backdrop={clockBackdrop}
       data-flip-theme={flipTheme}
       data-show-seconds={showSeconds ? 'true' : 'false'}
     >
-      {isActive &&
-        clockBackdrop !== 'wallpaper' &&
-        backdropHost &&
-        createPortal(
-          <div
-            className={`clock-tab-backdrop clock-tab-backdrop--${clockBackdrop}`}
-            data-clock-backdrop-layer={clockBackdrop}
-            style={clockBackdrop === 'studio' ? { backgroundImage: `url(${clockDeskBackdrop})` } : undefined}
-            aria-hidden="true"
-          >
-            <div className="clock-tab-backdrop-scrim" />
-          </div>,
-          backdropHost
-        )}
-      {!hasWallpaper && clockBackdrop === 'wallpaper' && <div className="liquid-orb" />}
+      {!hasWallpaper && <div className="liquid-orb" />}
 
       {/* Top Mode Switcher — hidden automatically in Fullscreen */}
       <div className="liquid-pills-wrapper" role="group" aria-label="Clock mode navigation">
@@ -319,7 +281,6 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
             aria-live="polite"
             aria-atomic="true"
           >
-            {/* Hours Card with Fliqlo-style embedded AM/PM corner badge */}
             <FlipCard
               value={displayHours}
               cornerTopLeft={is12Hour ? ampm : ''}
@@ -331,10 +292,8 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
               <span />
             </div>
 
-            {/* Minutes Card */}
             <FlipCard value={minutes} soundEnabled={flipSound && !showSeconds} />
 
-            {/* Optional Seconds Card */}
             {showSeconds && (
               <>
                 <div className="flip-clock-dots" aria-hidden="true">
@@ -410,22 +369,23 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
         </div>
       )}
 
-      {/* Refined Desk Clock Controls Bar — fades softly when idle in Fullscreen */}
-      <div className="flocus-controls live-clock-controls" role="toolbar" aria-label="Clock controls">
+      {/* Minimal Unified Desk Clock Controls Bar */}
+      <div className="flocus-controls live-clock-controls clock-minimal-dock" role="toolbar" aria-label="Clock controls">
         <button
           type="button"
-          className={`flocus-ctrl-btn clock-format-toggle-btn ${is12Hour ? 'active-mode' : ''}`}
+          className={`clock-dock-btn clock-format-toggle-btn ${is12Hour ? 'active' : ''}`}
           onClick={handleToggleFormat}
           aria-label={`Switch to ${is12Hour ? '24-hour' : '12-hour'} format`}
-          title={`Currently ${is12Hour ? '12-Hour (AM/PM)' : '24-Hour'} format`}
+          title={`Switch to ${is12Hour ? '24-hour' : '12-hour'} format`}
         >
           {is12Hour ? '12H' : '24H'}
         </button>
 
         <button
           type="button"
-          className={`flocus-ctrl-btn clock-seconds-toggle-btn ${showSeconds ? 'active-mode' : ''}`}
+          className={`clock-dock-btn clock-seconds-toggle-btn ${showSeconds ? 'active' : ''}`}
           onClick={handleToggleSeconds}
+          aria-pressed={showSeconds}
           aria-label={showSeconds ? 'Hide seconds' : 'Show seconds'}
           title={showSeconds ? 'Hide seconds' : 'Show seconds'}
         >
@@ -433,92 +393,73 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, onOpe
         </button>
 
         {isFlipStyle && (
+          <>
+            <span className="clock-dock-divider" aria-hidden="true" />
+            <div className="clock-swatch-group" role="group" aria-label="Flip finish">
+              {FLIP_FINISHES.map((finish) => (
+                <button
+                  key={finish.id}
+                  type="button"
+                  className={`clock-swatch-dot-btn ${flipTheme === finish.id ? 'active' : ''}`}
+                  aria-pressed={flipTheme === finish.id}
+                  aria-label={`${finish.label} finish`}
+                  title={`${finish.label} finish`}
+                  onClick={() => handleFlipThemeChange(finish.id)}
+                >
+                  <span className="clock-swatch-dot" style={{ background: finish.swatch }} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <span className="clock-dock-divider" aria-hidden="true" />
+
+        {isFlipStyle && (
           <button
             type="button"
-            className={`flocus-ctrl-btn clock-sound-toggle-btn ${flipSound ? 'active-mode' : ''}`}
+            className={`clock-dock-icon-btn ${flipSound ? 'active' : ''}`}
             onClick={handleToggleFlipSound}
             aria-pressed={flipSound}
-            aria-label={flipSound ? 'Mute flip click sound' : 'Enable flip click sound'}
-            title={flipSound ? 'Mechanical click on' : 'Mechanical click off'}
+            aria-label={flipSound ? 'Mute flip sound' : 'Enable flip sound'}
+            title={flipSound ? 'Flip sound on' : 'Flip sound off'}
           >
-            {flipSound ? 'Click On' : 'Click'}
+            {flipSound ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </svg>
+            )}
           </button>
         )}
 
-        {isFlipStyle && (
-          <div className="clock-finish-switcher" role="group" aria-label="Flip card finish">
-            {FLIP_FINISHES.map((finish) => (
-              <button
-                key={finish.id}
-                type="button"
-                className={`clock-finish-btn ${flipTheme === finish.id ? 'active' : ''}`}
-                aria-pressed={flipTheme === finish.id}
-                onClick={() => handleFlipThemeChange(finish.id)}
-                title={`${finish.label} finish`}
-              >
-                <span className="clock-finish-swatch" style={{ background: finish.swatch }} aria-hidden="true" />
-                <span>{finish.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="clock-backdrop-switcher" role="group" aria-label="Clock background">
-          {CLOCK_BACKDROPS.map((bg) => (
-            <button
-              key={bg.id}
-              type="button"
-              className={`clock-backdrop-btn ${clockBackdrop === bg.id ? 'active' : ''}`}
-              aria-pressed={clockBackdrop === bg.id}
-              onClick={() => handleBackdropChange(bg.id)}
-              data-testid={`clock-bg-${bg.id}`}
-            >
-              {bg.label}
-            </button>
-          ))}
-        </div>
-
         <button
           type="button"
-          className={`flocus-ctrl-btn ${isFullscreen ? 'active-mode' : ''}`}
+          className={`clock-dock-icon-btn ${isFullscreen ? 'active' : ''}`}
           onClick={toggleFullscreen}
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-          title={isFullscreen ? 'Exit Fullscreen (F / Esc)' : 'Fullscreen desk mode (F)'}
-          style={{ width: '38px', height: '38px', padding: 0 }}
+          title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
         >
-          {isFullscreen ? <IconMinimize size={17} /> : <IconMaximize size={17} />}
+          {isFullscreen ? <IconMinimize size={15} /> : <IconMaximize size={15} />}
         </button>
 
         {!isFullscreen && (
-          <>
-            <button
-              type="button"
-              className={`flocus-ctrl-btn ${isPipActive ? 'active' : ''}`}
-              onClick={togglePip}
-              aria-label="Picture-in-Picture"
-              title="Floating mini live clock (PiP)"
-              style={{ width: '38px', height: '38px', padding: 0 }}
-            >
-              <IconPip size={16} />
-            </button>
-            <button
-              type="button"
-              className="flocus-ctrl-btn"
-              onClick={onOpenSettings}
-              aria-label="Clock display settings"
-              title="Clock display settings"
-              style={{ width: '38px', height: '38px', padding: 0 }}
-            >
-              <IconSettings size={16} />
-            </button>
-          </>
+          <button
+            type="button"
+            className={`clock-dock-icon-btn ${isPipActive ? 'active' : ''}`}
+            onClick={togglePip}
+            aria-label="Picture-in-Picture"
+            title="Floating mini clock (PiP)"
+          >
+            <IconPip size={15} />
+          </button>
         )}
-      </div>
-
-      {/* Keyboard shortcut hint */}
-      <div className="keyboard-hints" style={{ marginTop: '6px' }}>
-        <span>F <span className="keyboard-hint-sep">·</span> fullscreen</span>
-        <span>T <span className="keyboard-hint-sep">·</span> tasks</span>
       </div>
 
       {/* Hidden canvas & video elements for Picture-in-Picture */}

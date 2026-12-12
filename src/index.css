@@ -15168,103 +15168,119 @@ textarea {
   font-weight: 600;
 }
 
-/* Desk clock controls toolbar */
-.live-clock-controls {
-  display: flex;
+/* Minimal Unified Desk Clock Controls Capsule */
+.live-clock-controls.clock-minimal-dock {
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
   margin-top: 2px !important;
+  padding: 5px 6px !important;
+  border-radius: 999px;
+  background: rgba(16, 18, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: opacity 240ms ease, transform 240ms ease;
 }
 
-.live-clock-controls .flocus-ctrl-btn {
-  height: 38px !important;
-  min-width: 40px !important;
-  width: auto;
-  padding: 0 12px !important;
-  border-radius: 10px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  background: rgba(24, 26, 34, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: rgba(244, 244, 248, 0.9) !important;
-  text-shadow: none !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55) !important;
-  white-space: nowrap;
-}
-
-.live-clock-controls .flocus-ctrl-btn:hover {
-  background: rgba(38, 42, 54, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
-  color: #ffffff !important;
-}
-
-.live-clock-controls .flocus-ctrl-btn.active-mode {
-  background: #f4f4f5 !important;
-  border-color: #f4f4f5 !important;
-  color: #111114 !important;
-}
-
-/* Segmented Flip Finish & Backdrop Switchers */
-.clock-finish-switcher,
-.clock-backdrop-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 38px;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(22, 24, 30, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
-}
-
-.clock-finish-btn,
-.clock-backdrop-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 7px;
+.clock-dock-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
   border: none;
   background: transparent;
-  color: rgba(228, 228, 235, 0.72);
+  color: rgba(236, 238, 244, 0.72);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.clock-finish-btn:hover,
-.clock-backdrop-btn:hover {
+.clock-dock-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
 }
 
-.clock-finish-btn.active,
-.clock-backdrop-btn.active {
+.clock-dock-btn.active {
   background: #f4f4f5;
   color: #111114;
 }
 
-.clock-finish-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+.clock-dock-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
 }
 
-.clock-finish-btn.active .clock-finish-swatch {
-  border-color: rgba(0, 0, 0, 0.25);
+.clock-swatch-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.clock-swatch-dot-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+}
+
+.clock-swatch-dot-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(1.06);
+}
+
+.clock-swatch-dot-btn.active {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.clock-swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: block;
+}
+
+.clock-dock-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(236, 238, 244, 0.76);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.clock-dock-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.clock-dock-icon-btn.active {
+  background: #f4f4f5;
+  color: #111114;
 }
 
 /* ─── Fullscreen Desk Mode (Native + Seamless Immersive Fallback) ───────────── */
