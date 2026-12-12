@@ -60,6 +60,16 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
     setSubject,
     studyMode,
     setStudyMode,
+    sessionIntent,
+    setSessionIntent,
+    distractions,
+    logDistraction,
+    tabLeaves,
+    recordTabLeave,
+    strictBroken,
+    earnedBreakSec,
+    takeEarnedBreak,
+    launchBlock,
     progress,
     totalDuration,
     play,
@@ -70,6 +80,18 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
     switchMode,
     syncToRoom,
   } = useTimer(settings, toast, { linkedTaskId, onTaskComplete: handleTaskComplete });
+
+  // Distraction quick-reason popover & Strict Focus return alert
+  const [showDistractionMenu, setShowDistractionMenu] = useState(false);
+  const [strictReturnWarning, setStrictReturnWarning] = useState(false);
+
+  const DISTRACTION_REASONS = ['Phone', 'Browser Tabs', 'Mind Wandered', 'Interruption', 'Fatigue'];
+
+  const handleLogDistraction = useCallback((reason) => {
+    logDistraction(reason);
+    setShowDistractionMenu(false);
+    toast?.(`Logged distraction (${reason}) — refocus now.`, 'info', 2200);
+  }, [logDistraction, toast]);
 
   // ─── Active Recall state ───────────────────────────────────────────────────
   const [showActiveRecall, setShowActiveRecall] = useState(false);
@@ -206,21 +228,24 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
     onModeChange?.(mode);
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Deep Work Strict Mode
+  // Deep Work Strict Mode / Tab-Leave Guard
   useEffect(() => {
-    if (settings?.strictMode && isRunning && mode === 'pomodoro') {
+    const isFocusRunning = isRunning && (mode === 'pomodoro' || mode === 'flowtime');
+    if (settings?.strictMode && isFocusRunning) {
       const handleVisibilityChange = () => {
         if (document.hidden) {
+          recordTabLeave(true);
           handlePause();
-          toast('Deep Work Interrupted! Tab switched.', 'warning', 4000);
+          setStrictReturnWarning(true);
+          toast('Strict Focus Guard: tab switched — session paused and flagged.', 'warning', 4500);
         }
       };
       document.addEventListener('visibilitychange', handleVisibilityChange);
       return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
     }
-  }, [settings?.strictMode, isRunning, mode]);
+  }, [settings?.strictMode, isRunning, mode, recordTabLeave, toast]);
 
-  // Expose timer actions to AppShell for keyboard shortcuts & Live Rooms sync
+  // Expose timer actions to AppShell for keyboard shortcuts, Live Rooms sync & Time-Blocker launch
   useEffect(() => {
     if (timerActionsRef) {
       timerActionsRef.current = {
@@ -228,8 +253,9 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
         pause: handlePause,
         togglePlay: () => (isRunning ? handlePause() : handlePlay()),
         reset: handleResetClick,
-        skip: mode !== 'stopwatch' ? handleSkipClick : undefined,
+        skip: mode !== 'stopwatch' && mode !== 'flowtime' ? handleSkipClick : undefined,
         syncToRoom,
+        launchBlock,
       };
     }
   });
@@ -423,6 +449,117 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
         </div>
       </div>
 
+      {/* Session Intent & Focus Integrity Row (clean single-line bar) */}
+      {!isFullscreen && (mode === 'pomodoro' || mode === 'flowtime' || mode === 'stopwatch') && (
+        <div className="fs-intent-strip">
+          <input
+            type="text"
+            className="fs-intent-input"
+            value={sessionIntent}
+            onChange={(e) => setSessionIntent(e.target.value)}
+            placeholder="One concrete goal for this focus block..."
+            maxLength={90}
+            aria-label="Session intent"
+            data-testid="session-intent-input"
+          />
+
+          <div className="fs-intent-actions">
+            <button
+              type="button"
+              className={`fs-focus-util-btn ${settings?.strictMode ? 'is-active' : ''}`}
+              onClick={() => {
+                const next = !settings?.strictMode;
+                onUpdateSettings?.({ strictMode: next });
+                setStrictReturnWarning(false);
+                toast?.(
+                  next
+                    ? 'Strict Focus Guard enabled — tab switches will pause & flag this session.'
+                    : 'Strict Focus Guard disabled.',
+                  'info',
+                  2600
+                );
+              }}
+              title="Strict Focus Mode: detects tab switches and syncs with Chrome Extension site blocker"
+              data-testid="strict-mode-toggle"
+            >
+              <span>Strict Guard</span>
+              <span className="fs-util-meta">{settings?.strictMode ? 'On' : 'Off'}</span>
+            </button>
+
+            <div className="fs-distraction-wrap">
+              <button
+                type="button"
+                className={`fs-focus-util-btn ${distractions.length > 0 ? 'has-count' : ''}`}
+                onClick={() => setShowDistractionMenu((v) => !v)}
+                title="Log a distraction during this block to track focus triggers"
+                data-testid="log-distraction-btn"
+              >
+                <span>Distracted</span>
+                <span className="fs-util-meta tabular-nums">{distractions.length}</span>
+              </button>
+
+              {showDistractionMenu && (
+                <div className="fs-distraction-popover" role="menu" aria-label="Log distraction trigger">
+                  <div className="fs-distraction-popover-title">What broke your flow?</div>
+                  <div className="fs-distraction-reasons">
+                    {DISTRACTION_REASONS.map((reason) => (
+                      <button
+                        key={reason}
+                        type="button"
+                        role="menuitem"
+                        className="fs-distraction-reason-btn"
+                        onClick={() => handleLogDistraction(reason)}
+                      >
+                        {reason}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Strict Mode Return Warning Banner */}
+      {strictReturnWarning && (
+        <div className="fs-strict-banner" role="alert">
+          <span>
+            Tab leave detected ({tabLeaves}×). Session paused and marked broken — stay on this tab to protect flow.
+          </span>
+          <button
+            type="button"
+            className="fs-strict-dismiss"
+            onClick={() => setStrictReturnWarning(false)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Flowtime Earned Break Live Readout */}
+      {mode === 'flowtime' && (
+        <div className="fs-flowtime-bar" data-testid="flowtime-bar">
+          <div className="fs-flowtime-meta tabular-nums">
+            <span>Adaptive Flowtime</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Earned break: <strong>{Math.floor(earnedBreakSec / 60)}m {earnedBreakSec % 60 > 0 ? `${earnedBreakSec % 60}s` : ''}</strong> (1:5 ratio)
+            </span>
+          </div>
+          {timeLeft >= 15 && (
+            <button
+              type="button"
+              className="fs-flowtime-break-btn"
+              onClick={takeEarnedBreak}
+              data-testid="take-earned-break-btn"
+            >
+              Take {Math.max(1, Math.round(earnedBreakSec / 60))}m Earned Break
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Timer Card */}
       <TimerDisplay
         progress={progress}
@@ -450,7 +587,17 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
           title={isRunning ? 'Pause (Space)' : 'Start (Space)'}
         >
           {isRunning ? <IconPause size={18} /> : <IconPlay size={18} />}
-          <span>{isRunning ? 'Pause' : mode === 'pomodoro' ? 'Start Focus' : mode === 'stopwatch' ? 'Start' : 'Start Break'}</span>
+          <span>
+            {isRunning
+              ? 'Pause'
+              : mode === 'pomodoro'
+                ? 'Start Focus'
+                : mode === 'flowtime'
+                  ? 'Enter Flow'
+                  : mode === 'stopwatch'
+                    ? 'Start'
+                    : 'Start Break'}
+          </span>
         </button>
 
         <div className="flocus-secondary-controls">
@@ -470,7 +617,7 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
                   LAP
                 </button>
               )}
-              {mode !== 'stopwatch' && (
+              {mode !== 'stopwatch' && mode !== 'flowtime' && (
                 <button
                   type="button"
                   className="flocus-ctrl-btn"
@@ -707,8 +854,8 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, initi
 
             <div className="reset-modal-actions-stacked">
               {(() => {
-                const elapsed = mode === 'stopwatch' ? timeLeft : Math.max(0, totalDuration - timeLeft);
-                const canSave = elapsed >= 15 && (mode === 'pomodoro' || mode === 'stopwatch');
+                const elapsed = mode === 'stopwatch' || mode === 'flowtime' ? timeLeft : Math.max(0, totalDuration - timeLeft);
+                const canSave = elapsed >= 15 && (mode === 'pomodoro' || mode === 'stopwatch' || mode === 'flowtime');
 
                 return (
                   <>

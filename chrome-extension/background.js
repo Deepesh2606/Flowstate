@@ -103,7 +103,7 @@ async function syncBlockerRules(state) {
 
   const shouldBlock =
     state.isRunning &&
-    state.mode === 'pomodoro' &&
+    (state.mode === 'pomodoro' || state.mode === 'flowtime') &&
     state.blockerEnabled &&
     Array.isArray(state.blockedDomains) &&
     state.blockedDomains.length > 0;
@@ -402,6 +402,26 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           await chrome.tabs.create({ url: targetUrl });
         }
         sendResponse({ ok: true });
+        return;
+      }
+
+      case 'WEB_FOCUS_SYNC': {
+        const isFocusMode = msg.mode === 'pomodoro' || msg.mode === 'flowtime';
+        state.mode = isFocusMode ? 'pomodoro' : msg.mode === 'longBreak' ? 'longBreak' : 'shortBreak';
+        state.isRunning = Boolean(msg.isRunning);
+        if (typeof msg.subject === 'string') {
+          state.subject = msg.subject.trim().slice(0, 60);
+        }
+        if (state.isRunning && isFocusMode && Number(msg.remainingSec) > 0) {
+          state.remainingSec = Math.round(Number(msg.remainingSec));
+          state.endsAt = Date.now() + state.remainingSec * 1000;
+        } else if (!state.isRunning) {
+          state.endsAt = null;
+        }
+        await saveState(state);
+        await syncBlockerRules(state);
+        await updateBadge(state);
+        sendResponse({ ok: true, state });
         return;
       }
 

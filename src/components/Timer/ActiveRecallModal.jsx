@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { addFlashcardsDirect } from '../../hooks/useFlashcards';
 
 export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' }) => {
   const [loading, setLoading] = useState(false);
@@ -9,6 +10,8 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
   const [ratings, setRatings] = useState({}); // { [index]: 'mastered' | 'review' }
   const [isFinished, setIsFinished] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [savedToDeck, setSavedToDeck] = useState(false);
+  const [savedCardIndices, setSavedCardIndices] = useState({});
 
   const generateCards = useCallback(async () => {
     setLoading(true);
@@ -17,6 +20,8 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
     setCurrentIndex(0);
     setRatings({});
     setIsFinished(false);
+    setSavedToDeck(false);
+    setSavedCardIndices({});
 
     try {
       const response = await fetch('/api/gemini/flashcards', {
@@ -75,6 +80,32 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
+  };
+
+  const handleSaveCurrentToDeck = () => {
+    if (!currentCard) return;
+    addFlashcardsDirect([
+      {
+        question: currentCard.question,
+        answer: currentCard.answer,
+        subject: subject || 'General Study',
+        source: 'active-recall',
+      },
+    ]);
+    setSavedCardIndices((prev) => ({ ...prev, [currentIndex]: true }));
+  };
+
+  const handleSaveAllToDeck = () => {
+    if (!flashcards.length) return;
+    addFlashcardsDirect(
+      flashcards.map((c) => ({
+        question: c.question,
+        answer: c.answer,
+        subject: subject || 'General Study',
+        source: 'active-recall',
+      }))
+    );
+    setSavedToDeck(true);
   };
 
   const masteredCount = Object.values(ratings).filter(r => r === 'mastered').length;
@@ -191,17 +222,26 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
                       className="active-recall-action-btn review-btn"
                       onClick={() => handleRate('review')}
                     >
-                      🔁 Needs Review
+                      Needs Review
                     </button>
                     <button
                       type="button"
                       className="active-recall-action-btn mastered-btn"
                       onClick={() => handleRate('mastered')}
                     >
-                      ✅ Got It!
+                      Got It
                     </button>
                   </div>
                 )}
+                <button
+                  type="button"
+                  className="active-recall-btn-copy"
+                  style={{ marginTop: 10, width: '100%' }}
+                  onClick={handleSaveCurrentToDeck}
+                  disabled={Boolean(savedCardIndices[currentIndex])}
+                >
+                  {savedCardIndices[currentIndex] ? 'Saved to SM-2 Deck' : 'Save Card to SM-2 Deck'}
+                </button>
               </div>
             </div>
           )}
@@ -221,6 +261,14 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
               </p>
 
               <div className="active-recall-finish-actions">
+                <button
+                  type="button"
+                  className="active-recall-btn-copy"
+                  onClick={handleSaveAllToDeck}
+                  disabled={savedToDeck}
+                >
+                  {savedToDeck ? 'Saved to SM-2 Deck' : 'Save All to SM-2 Deck'}
+                </button>
                 <button
                   type="button"
                   className="active-recall-btn-copy"
@@ -245,7 +293,7 @@ export const ActiveRecallModal = ({ isOpen, onClose, notes = '', subject = '' })
                   className="active-recall-btn-done"
                   onClick={onClose}
                 >
-                  Done (Take Break ☕)
+                  Done (Take Break)
                 </button>
               </div>
             </div>

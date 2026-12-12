@@ -5,6 +5,7 @@ import { useToast } from '../Toast/ToastProvider';
 import { deleteSession, updateSession } from '../../firebase/firestore';
 import { IconHistory, IconTrash, IconEdit, IconCheck } from '../Icons';
 import GoogleSignInButton from '../Auth/GoogleSignInButton';
+import { exportSessionsFile } from '../Stats/StatsTab';
 
 const formatTime = (seconds) => {
   if (!seconds || seconds <= 0) return '0m';
@@ -118,7 +119,32 @@ const HistoryTab = ({ onTabChange }) => {
           <IconHistory size={20} color="var(--accent)" />
           <h2 className="history-title">Session History</h2>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {filtered.length > 0 && (
+            <div className="fs-history-export-group">
+              <button
+                type="button"
+                className="history-leaderboard-btn"
+                onClick={() => exportSessionsFile(filtered, 'csv')}
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                className="history-leaderboard-btn"
+                onClick={() => exportSessionsFile(filtered, 'json')}
+              >
+                JSON
+              </button>
+              <button
+                type="button"
+                className="history-leaderboard-btn"
+                onClick={() => exportSessionsFile(filtered, 'md')}
+              >
+                Markdown
+              </button>
+            </div>
+          )}
           {onTabChange && (
             <button
               type="button"
@@ -258,14 +284,25 @@ const HistoryTab = ({ onTabChange }) => {
                     </button>
                   </div>
                 )}
-                <div className="history-meta">
+                {session.intent && (
+                  <div className="fs-history-intent">{session.intent}</div>
+                )}
+                <div className="history-meta tabular-nums">
                   {formatDate(session.date)}
-                  {session.mode && (
-                    <span style={{ marginLeft: '8px', opacity: 0.6 }}>· {session.mode}</span>
+                  {(session.timerMode || session.mode) && (
+                    <span style={{ marginLeft: '8px', opacity: 0.65 }}>· {session.timerMode || session.mode}</span>
+                  )}
+                  {Number(session.distractionCount) > 0 && (
+                    <span style={{ marginLeft: '8px', opacity: 0.7 }}>
+                      · {session.distractionCount} {session.distractionCount === 1 ? 'distraction' : 'distractions'}
+                    </span>
+                  )}
+                  {session.strictBroken && (
+                    <span style={{ marginLeft: '8px', color: '#f87171' }}>· Strict Broken</span>
                   )}
                 </div>
               </div>
-              <div className="history-duration">{formatTime(session.duration)}</div>
+              <div className="history-duration tabular-nums">{formatTime(session.duration)}</div>
               <button
                 className="delete-btn"
                 onClick={() => handleDelete(session.id)}

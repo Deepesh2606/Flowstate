@@ -13,20 +13,25 @@ import {
   IconMic,
   IconDownload,
   IconX,
+  IconCards,
+  IconFileText,
 } from '../Icons';
 
 const COMMANDS = [
   { id: 'timer', title: 'Focus Timer', shortcut: '', category: 'Navigate', icon: IconTimer },
   { id: 'clock', title: 'Live Desk Clock', shortcut: '', category: 'Navigate', icon: IconClock },
-  { id: 'stats', title: 'Study Analytics & Leaderboard', shortcut: '', category: 'Navigate', icon: IconStats },
+  { id: 'stats', title: 'Study Analytics & Sanctuary', shortcut: '', category: 'Navigate', icon: IconStats },
+  { id: 'planner', title: 'Daily Time-Blocker & Exam Blueprints', shortcut: '', category: 'Navigate', icon: IconTasks },
   { id: 'history', title: 'Session History', shortcut: '', category: 'Navigate', icon: IconHistory },
+  { id: 'flashcards', title: 'Spaced Repetition Flashcards (SM-2)', shortcut: 'K', category: 'Study', icon: IconCards },
+  { id: 'reader', title: 'Study Reader (PDF & Notes)', shortcut: 'P', category: 'Study', icon: IconFileText },
   { id: 'wallpaper', title: 'Wallpapers & Site Default', shortcut: '', category: 'Customize', icon: IconImage },
-  { id: 'audio', title: 'Music & Ambient Sounds', shortcut: 'M', category: 'Workspace', icon: IconHeadphones },
+  { id: 'audio', title: 'Music, Binaural Beats & Ambience', shortcut: 'M', category: 'Workspace', icon: IconHeadphones },
   { id: 'tasks', title: 'Tasks & To-Dos', shortcut: 'T', category: 'Workspace', icon: IconTasks },
   { id: 'notepad', title: 'Quick Notepad', shortcut: 'N', category: 'Workspace', icon: IconEdit },
   { id: 'chat', title: 'Gemini Chat', shortcut: 'C', category: 'Workspace', icon: IconChat },
   { id: 'voice', title: 'Live Voice Conversation', shortcut: 'V', category: 'Workspace', icon: IconMic },
-  { id: 'rooms', title: 'Live Study Rooms', shortcut: '', category: 'Community', icon: IconClock },
+  { id: 'rooms', title: 'Live Study Rooms & Buddies', shortcut: '', category: 'Community', icon: IconClock },
   { id: 'extension', title: 'Download Chrome Extension', shortcut: '', category: 'Install', icon: IconDownload },
   { id: 'settings', title: 'Settings & Preferences', shortcut: '', category: 'Customize', icon: IconSettings },
 ];

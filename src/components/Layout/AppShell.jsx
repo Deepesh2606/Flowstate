@@ -6,7 +6,9 @@ import TabBar from './TabBar';
 import TimerTab from '../Timer/TimerTab';
 import ClockTab from '../Timer/ClockTab';
 import { useSettings } from '../../hooks/useSettings';
-import { IconImage, IconSettings, IconUser, IconHeadphones, IconChat, IconMic, IconEdit, IconMusicNote, IconDockTasks } from '../Icons';
+import { useFlashcards } from '../../hooks/useFlashcards';
+import { useStats } from '../../hooks/useStats';
+import { IconImage, IconSettings, IconUser, IconHeadphones, IconChat, IconMic, IconEdit, IconMusicNote, IconDockTasks, IconCards, IconFileText } from '../Icons';
 import { getWallpaperContrast, isVideoUrl, getOptimizedWallpaperUrl } from '../../utils/imageUtils';
 import FloatingAudioWidget from '../Audio/FloatingAudioWidget';
 import WallpaperPicker from '../WallpaperPicker';
@@ -22,6 +24,8 @@ const StatsTab = lazy(() => import('../Stats/StatsTab'));
 const HistoryTab = lazy(() => import('../History/HistoryTab'));
 const SettingsDrawer = lazy(() => import('../Settings/SettingsDrawer'));
 const TasksDrawer = lazy(() => import('../Tasks/TasksDrawer'));
+const FlashcardsDrawer = lazy(() => import('../Study/FlashcardsDrawer'));
+const StudyReaderDrawer = lazy(() => import('../Study/StudyReaderDrawer'));
 
 import GoogleSignInButton from '../Auth/GoogleSignInButton';
 import LegalModal, { IconShield } from '../Legal/LegalModal';
@@ -69,12 +73,28 @@ const AppShell = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
   const { toast } = useToast();
+  const { dueCount } = useFlashcards();
+  const { currentStreak, todayFocusTime } = useStats();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showGeminiDrawer, setShowGeminiDrawer] = useState(false);
   const [geminiDrawerMode, setGeminiDrawerMode] = useState('chat'); // 'chat' | 'voice'
-  const [showLiveRooms, setShowLiveRooms] = useState(false);
+  const [initialRoomCode, setInitialRoomCode] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = params.get('room')?.trim().toUpperCase();
+      if (roomCode && /^[A-Z0-9_-]{3,24}$/.test(roomCode)) {
+        return roomCode;
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+    return '';
+  });
+  const [showLiveRooms, setShowLiveRooms] = useState(() => Boolean(initialRoomCode));
+  const [showFlashcards, setShowFlashcards] = useState(false);
+  const [showStudyReader, setShowStudyReader] = useState(false);
   const [realOnlineCount, setRealOnlineCount] = useState(0);
-  const timerActionsRef = useRef(null); // ref to expose timer play/pause/reset/skip/syncToRoom
+  const timerActionsRef = useRef(null); // ref to expose timer play/pause/reset/skip/syncToRoom/launchBlock
   const contentAreaRef = useRef(null);
   const [activeTab, setActiveTab] = useState('timer');
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -271,6 +291,8 @@ const AppShell = () => {
         setShowUserMenu(false);
         setShowNotepad(false);
         setShowGeminiDrawer(false);
+        setShowFlashcards(false);
+        setShowStudyReader(false);
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
         }
@@ -325,6 +347,12 @@ const AppShell = () => {
       } else if (key === 'm') {
         e.preventDefault();
         setShowAudioDrawer((v) => !v);
+      } else if (key === 'k') {
+        e.preventDefault();
+        setShowFlashcards((v) => !v);
+      } else if (key === 'p') {
+        e.preventDefault();
+        setShowStudyReader((v) => !v);
       } else if (key === 'f') {
         e.preventDefault();
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
@@ -455,8 +483,16 @@ const AppShell = () => {
     toast?.(`Synced timer with ${roomName}`, 'success', 3000);
   };
 
+  const handleLaunchBlock = ({ subject, durationSec, intent }) => {
+    setActiveTab('timer');
+    setTimeout(() => {
+      timerActionsRef.current?.launchBlock?.({ subject, durationSec, intent });
+    }, 60);
+    toast?.(`Started ${Math.round((durationSec || 2700) / 60)}m focus block: ${intent || subject}`, 'success', 3000);
+  };
+
   return (
-    <div className={`app-layout${showGeminiDrawer ? ' app-layout--chat-open' : ''}`}>
+    <div className={`app-layout${showGeminiDrawer || showStudyReader ? ' app-layout--chat-open' : ''}`}>
       {/* Wallpaper Background (Video or Image) */}
       {isVideoUrl(renderedWallpaper) ? (
         <video
@@ -785,8 +821,40 @@ const AppShell = () => {
 
           <button
             type="button"
+            className={`bottom-dock-btn${showFlashcards ? ' active' : ''}`}
+            onClick={() => setShowFlashcards((v) => !v)}
+            title="Spaced Repetition Flashcards (K)"
+            aria-label="Spaced Repetition Flashcards (K)"
+            id="dock-flashcards-btn"
+            style={{ position: 'relative' }}
+          >
+            <IconCards size={17} />
+            {dueCount > 0 && <span className="fs-dock-due-badge tabular-nums">{dueCount > 99 ? '99+' : dueCount}</span>}
+          </button>
+
+          <button
+            type="button"
+            className={`bottom-dock-btn${showStudyReader ? ' active' : ''}`}
+            onClick={() => {
+              setShowStudyReader((v) => {
+                if (!v) setShowGeminiDrawer(false);
+                return !v;
+              });
+            }}
+            title="Study Reader — PDF & Notes (P)"
+            aria-label="Study Reader (P)"
+            id="dock-reader-btn"
+          >
+            <IconFileText size={17} />
+          </button>
+
+          <button
+            type="button"
             className={`bottom-dock-btn gemini-dock-btn${showGeminiDrawer && geminiDrawerMode === 'chat' ? ' active gemini-dock-btn--active' : ''}`}
-            onClick={() => openGeminiMode('chat')}
+            onClick={() => {
+              setShowStudyReader(false);
+              openGeminiMode('chat');
+            }}
             id="dock-gemini-chat-btn"
             data-testid="dock-gemini-chat-btn"
             title="Gemini Chat (C)"
@@ -799,7 +867,10 @@ const AppShell = () => {
           <button
             type="button"
             className={`bottom-dock-btn gemini-dock-btn gemini-voice-dock-btn${showGeminiDrawer && geminiDrawerMode === 'voice' ? ' active gemini-dock-btn--active' : ''}`}
-            onClick={() => openGeminiMode('voice')}
+            onClick={() => {
+              setShowStudyReader(false);
+              openGeminiMode('voice');
+            }}
             id="dock-live-voice-btn"
             data-testid="dock-live-voice-btn"
             title="Live Voice Conversation (V)"
@@ -846,9 +917,16 @@ const AppShell = () => {
           >
             <Suspense fallback={<FallbackLoader />}>
               <StatsTab
-                initialSubTab={pendingSwitchMode === 'leaderboard' ? 'leaderboard' : 'stats'}
+                initialSubTab={
+                  pendingSwitchMode === 'leaderboard'
+                    ? 'leaderboard'
+                    : pendingSwitchMode === 'planner'
+                      ? 'planner'
+                      : 'stats'
+                }
                 onSubTabConsumed={() => setPendingSwitchMode(null)}
                 onOpenStudyGroups={() => setShowLiveRooms(true)}
+                onLaunchBlock={handleLaunchBlock}
               />
             </Suspense>
           </div>
@@ -878,6 +956,13 @@ const AppShell = () => {
         />
       )}
 
+      {/* Side-by-side Study Reader workspace */}
+      <Suspense fallback={null}>
+        {showStudyReader && (
+          <StudyReaderDrawer onClose={() => setShowStudyReader(false)} />
+        )}
+      </Suspense>
+
       {/* Persistent Audio & Music Drawer */}
       <AudioDrawer isOpen={showAudioDrawer} onClose={() => setShowAudioDrawer(false)} />
 
@@ -894,6 +979,7 @@ const AppShell = () => {
           />
         )}
         {showTasks && <TasksDrawer onClose={() => setShowTasks(false)} />}
+        {showFlashcards && <FlashcardsDrawer onClose={() => setShowFlashcards(false)} />}
       </Suspense>
 
       <CommandPalette
@@ -902,6 +988,13 @@ const AppShell = () => {
         onNavigate={(id) => {
           if (id === 'timer' || id === 'clock' || id === 'stats' || id === 'history') {
             setActiveTab(id);
+          } else if (id === 'planner') {
+            handleTabChange('stats', 'planner');
+          } else if (id === 'flashcards') {
+            setShowFlashcards(true);
+          } else if (id === 'reader') {
+            setShowGeminiDrawer(false);
+            setShowStudyReader(true);
           } else if (id === 'wallpaper') {
             setShowPicker(true);
           } else if (id === 'audio') {
@@ -911,9 +1004,11 @@ const AppShell = () => {
           } else if (id === 'notepad') {
             setShowNotepad(true);
           } else if (id === 'chat') {
+            setShowStudyReader(false);
             setGeminiDrawerMode('chat');
             setShowGeminiDrawer(true);
           } else if (id === 'voice') {
+            setShowStudyReader(false);
             setGeminiDrawerMode('voice');
             setShowGeminiDrawer(true);
           } else if (id === 'rooms') {
@@ -943,9 +1038,15 @@ const AppShell = () => {
       {/* Live Study Rooms Modal */}
       {showLiveRooms && (
         <LiveRoomsModal
-          onClose={() => setShowLiveRooms(false)}
+          onClose={() => {
+            setShowLiveRooms(false);
+            setInitialRoomCode('');
+          }}
           onSyncTimer={handleSyncRoomTimer}
           currentUser={currentUser}
+          initialRoomCode={initialRoomCode}
+          myStreak={currentStreak}
+          myTodayMinutes={Math.round((todayFocusTime || 0) / 60)}
         />
       )}
 

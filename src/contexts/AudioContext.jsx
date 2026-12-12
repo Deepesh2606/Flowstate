@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { useSpotify } from './SpotifyContext';
+import { focusAudioEngine, BINAURAL_PRESETS, NOISE_CHANNELS } from '../utils/focusAudioEngine';
 
 export const AMBIENT_SOUNDS = [
   { id: 'rain', label: 'Rain', icon: 'IconRain', src: '/audio/rain.mp3', defaultVol: 0.6 },
@@ -243,6 +244,43 @@ export const AudioProvider = ({ children }) => {
   const [showAudioDrawer, setShowAudioDrawer] = useState(false);
   const [activeAudioTab, setActiveAudioTab] = useState('ambient'); // 'ambient' | 'spotify' | 'applemusic' | 'ytmusic' | 'lofi'
 
+  // Procedural Noise & Binaural Beats state
+  const [noiseTracks, setNoiseTracks] = useState(() => {
+    const initial = {};
+    NOISE_CHANNELS.forEach((n) => {
+      initial[n.id] = { playing: false, volume: n.defaultVol };
+    });
+    return initial;
+  });
+
+  const [binaural, setBinaural] = useState({
+    playing: false,
+    presetId: 'gamma-40',
+    volume: 0.45,
+  });
+
+  // Custom Soundscape Recipes (persisted)
+  const [customRecipes, setCustomRecipes] = useState(() => {
+    try {
+      const saved = localStorage.getItem('flowstate_custom_recipes_v1');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Auto-fade audio down during breaks
+  const [autoFadeOnBreak, setAutoFadeOnBreak] = useState(() => {
+    try {
+      const saved = localStorage.getItem('flowstate_autofade_break');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [isBreakDucking, setIsBreakDucking] = useState(false);
+
   // Lofi Radio state
   const [lofiPlaying, setLofiPlaying] = useState(false);
   const [selectedStreamId, setSelectedStreamId] = useState('lofi-girl');
@@ -475,6 +513,31 @@ export const AudioProvider = ({ children }) => {
     }
   }, [masterVolume]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('flowstate_custom_recipes_v1', JSON.stringify(customRecipes));
+    } catch {}
+  }, [customRecipes]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('flowstate_autofade_break', String(autoFadeOnBreak));
+    } catch {}
+  }, [autoFadeOnBreak]);
+
+  // Listen to timer mode changes to smoothly auto-fade audio on breaks
+  useEffect(() => {
+    const handleTimerMode = (e) => {
+      const detail = e?.detail;
+      if (!detail) return;
+      setIsBreakDucking(Boolean(detail.isBreak));
+    };
+    window.addEventListener('flowstate:timer-mode-change', handleTimerMode);
+    return () => window.removeEventListener('flowstate:timer-mode-change', handleTimerMode);
+  }, []);
+
+  const duckFactor = autoFadeOnBreak && isBreakDucking ? 0.18 : 1;
+
   // Sync Audio elements with track state
   useEffect(() => {
     AMBIENT_SOUNDS.forEach((sound) => {
@@ -489,7 +552,7 @@ export const AudioProvider = ({ children }) => {
         audioRefs.current[sound.id] = el;
       }
 
-      const effectiveVolume = isMuted ? 0 : trackState.volume * masterVolume;
+      const effectiveVolume = isMuted ? 0 : trackState.volume * masterVolume * duckFactor;
       el.volume = Math.max(0, Math.min(1, effectiveVolume));
 
       if (trackState.playing && !isMuted && !isPlaybackPaused) {
@@ -504,7 +567,22 @@ export const AudioProvider = ({ children }) => {
         }
       }
     });
-  }, [tracks, masterVolume, isMuted, isPlaybackPaused]);
+  }, [tracks, masterVolume, isMuted, isPlaybackPaused, duckFactor]);
+
+  // Sync Web Audio procedural noise + binaural beats
+  useEffect(() => {
+    const active = !isMuted && !isPlaybackPaused;
+    NOISE_CHANNELS.forEach((ch) => {
+      const st = noiseTracks[ch.id] || { playing: false, volume: ch.defaultVol };
+      focusAudioEngine.syncNoise(ch.id, active && st.playing, st.volume);
+    });
+    focusAudioEngine.syncBinaural({
+      playing: active && binaural.playing,
+      presetId: binaural.presetId,
+      volume: binaural.volume,
+    });
+    focusAudioEngine.setMasterMultiplier(active ? masterVolume * duckFactor : 0);
+  }, [noiseTracks, binaural, masterVolume, isMuted, isPlaybackPaused, duckFactor]);
 
   // Sync YouTube / Lofi / YTMusic iframe playback when isPlaybackPaused toggles
   useEffect(() => {
@@ -530,6 +608,7 @@ export const AudioProvider = ({ children }) => {
         }
       });
       audioRefs.current = {};
+      focusAudioEngine.dispose();
     };
   }, []);
 
@@ -563,12 +642,68 @@ export const AudioProvider = ({ children }) => {
     });
   }, []);
 
+  const toggleNoise = useCallback((id) => {
+    setIsPlaybackPaused(false);
+    setNoiseTracks((prev) => {
+      const cur = prev[id] || { playing: false, volume: 0.4 };
+      return { ...prev, [id]: { ...cur, playing: !cur.playing } };
+    });
+  }, []);
+
+  const setNoiseVolume = useCallback((id, volume) => {
+    setNoiseTracks((prev) => {
+      const cur = prev[id] || { playing: false, volume: 0.4 };
+      return { ...prev, [id]: { ...cur, volume: Math.max(0, Math.min(1, volume)) } };
+    });
+  }, []);
+
+  const toggleBinaural = useCallback((presetId) => {
+    setIsPlaybackPaused(false);
+    setBinaural((prev) => {
+      if (presetId && presetId !== prev.presetId) {
+        return { ...prev, presetId, playing: true };
+      }
+      return { ...prev, playing: !prev.playing };
+    });
+  }, []);
+
+  const setBinauralVolume = useCallback((volume) => {
+    setBinaural((prev) => ({ ...prev, volume: Math.max(0, Math.min(1, volume)) }));
+  }, []);
+
+  const saveCustomRecipe = useCallback((name) => {
+    const cleanName = (name || '').trim().slice(0, 32);
+    if (!cleanName) return null;
+    const activeAmbient = {};
+    Object.entries(tracks).forEach(([id, st]) => {
+      if (st?.playing) activeAmbient[id] = Number(st.volume.toFixed(2));
+    });
+    const activeNoise = {};
+    Object.entries(noiseTracks).forEach(([id, st]) => {
+      if (st?.playing) activeNoise[id] = Number(st.volume.toFixed(2));
+    });
+    const recipe = {
+      id: `recipe_${Date.now()}`,
+      name: cleanName,
+      tracks: activeAmbient,
+      noise: activeNoise,
+      binaural: binaural.playing ? { presetId: binaural.presetId, volume: Number(binaural.volume.toFixed(2)) } : null,
+      createdAt: Date.now(),
+    };
+    setCustomRecipes((prev) => [recipe, ...prev].slice(0, 12));
+    return recipe;
+  }, [tracks, noiseTracks, binaural]);
+
+  const deleteCustomRecipe = useCallback((id) => {
+    setCustomRecipes((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
   const applyPreset = useCallback((preset) => {
     setIsPlaybackPaused(false);
     setTracks((prev) => {
       const updated = {};
       AMBIENT_SOUNDS.forEach((s) => {
-        if (preset.tracks[s.id] !== undefined) {
+        if (preset.tracks?.[s.id] !== undefined) {
           updated[s.id] = {
             playing: true,
             volume: preset.tracks[s.id],
@@ -582,6 +717,36 @@ export const AudioProvider = ({ children }) => {
       });
       return updated;
     });
+    if (preset.noise) {
+      setNoiseTracks((prev) => {
+        const updated = {};
+        NOISE_CHANNELS.forEach((n) => {
+          if (preset.noise[n.id] !== undefined) {
+            updated[n.id] = { playing: true, volume: preset.noise[n.id] };
+          } else {
+            updated[n.id] = { ...prev[n.id], playing: false };
+          }
+        });
+        return updated;
+      });
+    } else {
+      setNoiseTracks((prev) => {
+        const updated = {};
+        NOISE_CHANNELS.forEach((n) => {
+          updated[n.id] = { ...prev[n.id], playing: false };
+        });
+        return updated;
+      });
+    }
+    if (preset.binaural) {
+      setBinaural({
+        playing: true,
+        presetId: preset.binaural.presetId || 'gamma-40',
+        volume: preset.binaural.volume ?? 0.45,
+      });
+    } else {
+      setBinaural((prev) => ({ ...prev, playing: false }));
+    }
   }, []);
 
   const stopAllAmbient = useCallback(() => {
@@ -592,6 +757,14 @@ export const AudioProvider = ({ children }) => {
       });
       return updated;
     });
+    setNoiseTracks((prev) => {
+      const updated = {};
+      Object.keys(prev).forEach((id) => {
+        updated[id] = { ...prev[id], playing: false };
+      });
+      return updated;
+    });
+    setBinaural((prev) => ({ ...prev, playing: false }));
   }, []);
 
   const stopAll = useCallback(() => {
@@ -602,9 +775,9 @@ export const AudioProvider = ({ children }) => {
     setYtMusicActive(false);
     setAppleMusicActive(false);
     if (spotifyActive && spotify.isReady) {
-      spotify.logout(); // or just pause, let's just pause
+      spotify.logout();
     }
-  }, [stopAllAmbient, spotifyActive]);
+  }, [stopAllAmbient, spotifyActive, spotify]);
 
   const togglePlayPause = useCallback(() => {
     setIsPlaybackPaused((prev) => {
@@ -640,24 +813,46 @@ export const AudioProvider = ({ children }) => {
       ? extractVideoId(customVideoId)
       : LOFI_STREAMS.find((s) => s.id === selectedStreamId)?.videoId || '';
 
-  const activeAmbientCount = Object.values(tracks).filter((t) => t.playing).length;
+  const activeNoiseCount = Object.values(noiseTracks).filter((t) => t.playing).length;
+  const activeAmbientCount =
+    Object.values(tracks).filter((t) => t.playing).length +
+    activeNoiseCount +
+    (binaural.playing ? 1 : 0);
   const isAnyPlaying =
     activeAmbientCount > 0 || lofiPlaying || spotifyActive || ytMusicActive || appleMusicActive;
 
-  const activeAmbientLabels = AMBIENT_SOUNDS.filter((s) => tracks[s.id]?.playing).map(
-    (s) => s.label
-  );
+  const activeAmbientLabels = [
+    ...AMBIENT_SOUNDS.filter((s) => tracks[s.id]?.playing).map((s) => s.label),
+    ...NOISE_CHANNELS.filter((n) => noiseTracks[n.id]?.playing).map((n) => n.label),
+    ...(binaural.playing
+      ? [BINAURAL_PRESETS.find((p) => p.id === binaural.presetId)?.label || 'Binaural']
+      : []),
+  ];
 
   return (
     <AudioContext.Provider
       value={{
         AMBIENT_SOUNDS,
+        NOISE_CHANNELS,
+        BINAURAL_PRESETS,
         LOFI_STREAMS,
         SPOTIFY_PLAYLISTS,
         SOUND_PRESETS,
         tracks,
         toggleTrack,
         setTrackVolume,
+        noiseTracks,
+        toggleNoise,
+        setNoiseVolume,
+        binaural,
+        toggleBinaural,
+        setBinauralVolume,
+        customRecipes,
+        saveCustomRecipe,
+        deleteCustomRecipe,
+        autoFadeOnBreak,
+        setAutoFadeOnBreak,
+        isBreakDucking,
         masterVolume,
         setMasterVolume,
         isMuted,

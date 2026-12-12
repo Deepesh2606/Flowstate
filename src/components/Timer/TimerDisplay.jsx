@@ -190,7 +190,7 @@ const TimerDisplay = ({
       )}
 
       {/* Optional global progress bar beneath timer if enabled */}
-      {showProgressBar && mode !== 'stopwatch' && resolvedStyle !== 'progress' && resolvedStyle !== 'gauge' && (
+      {showProgressBar && mode !== 'stopwatch' && mode !== 'flowtime' && resolvedStyle !== 'progress' && resolvedStyle !== 'gauge' && (
         <div className="timer-bottom-progress-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
           <div
             className="timer-bottom-progress-fill"

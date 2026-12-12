@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { IconX, IconChat, IconMic, IconMicOff, IconSparkles, IconTrash } from '../Icons';
+import { addFlashcardsDirect } from '../../hooks/useFlashcards';
 
 const CHAT_STORAGE_KEY = 'flowstate_gemini_chat_v2';
 
@@ -163,6 +164,7 @@ const GeminiCompanionDrawer = ({ mode = 'chat', onModeChange, onClose }) => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatError, setChatError] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [savedCardId, setSavedCardId] = useState(null);
 
   const chatAbortRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -633,6 +635,22 @@ const GeminiCompanionDrawer = ({ mode = 'chat', onModeChange, onClose }) => {
     }
   };
 
+  const handleSaveToFlashcard = (msg, idx) => {
+    const prevUser = [...messages.slice(0, idx)].reverse().find((m) => m.role === 'user');
+    const question = prevUser?.content?.trim().slice(0, 400) || 'Gemini Study Note';
+    const answer = msg.content.trim().slice(0, 1000);
+    addFlashcardsDirect([
+      {
+        question,
+        answer,
+        subject: activePersona.label,
+        source: 'gemini-chat',
+      },
+    ]);
+    setSavedCardId(msg.id);
+    setTimeout(() => setSavedCardId((cur) => (cur === msg.id ? null : cur)), 2200);
+  };
+
   const activePersona = PERSONAS.find((p) => p.id === persona) || PERSONAS[0];
 
   return (
@@ -804,7 +822,7 @@ const GeminiCompanionDrawer = ({ mode = 'chat', onModeChange, onClose }) => {
                   </div>
                 </div>
               ) : (
-                messages.map((msg) => (
+                messages.map((msg, idx) => (
                   <div
                     key={msg.id}
                     className={`gc-msg-row ${msg.role === 'user' ? 'gc-msg-row--user' : 'gc-msg-row--assistant'}`}
@@ -812,13 +830,22 @@ const GeminiCompanionDrawer = ({ mode = 'chat', onModeChange, onClose }) => {
                     <div className="gc-msg-meta">
                       <span>{msg.role === 'user' ? 'You' : 'Gemini'}</span>
                       {msg.role === 'assistant' && msg.content && (
-                        <button
-                          type="button"
-                          className="gc-copy-btn"
-                          onClick={() => handleCopyMessage(msg)}
-                        >
-                          {copiedId === msg.id ? 'Copied' : 'Copy'}
-                        </button>
+                        <div style={{ display: 'inline-flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="gc-copy-btn"
+                            onClick={() => handleSaveToFlashcard(msg, idx)}
+                          >
+                            {savedCardId === msg.id ? 'Saved to Deck' : 'To Flashcard'}
+                          </button>
+                          <button
+                            type="button"
+                            className="gc-copy-btn"
+                            onClick={() => handleCopyMessage(msg)}
+                          >
+                            {copiedId === msg.id ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
                       )}
                     </div>
                     <div className={`gc-bubble ${msg.role === 'user' ? 'gc-bubble--user' : 'gc-bubble--assistant'}`}>

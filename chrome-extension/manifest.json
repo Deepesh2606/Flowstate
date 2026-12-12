@@ -32,6 +32,13 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["http://localhost/*", "https://*/*"],
+      "js": ["content-sync.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "web_accessible_resources": [
     {
       "resources": ["blocked.html", "blocked.js", "icons/*"],

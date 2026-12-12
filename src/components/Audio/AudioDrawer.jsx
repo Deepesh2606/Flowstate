@@ -88,12 +88,26 @@ const MUSIC_SERVICES = [
 const AudioDrawer = ({ onClose, isOpen = true }) => {
   const {
     AMBIENT_SOUNDS,
+    NOISE_CHANNELS,
+    BINAURAL_PRESETS,
     LOFI_STREAMS,
     SPOTIFY_PLAYLISTS,
     SOUND_PRESETS,
     tracks,
     toggleTrack,
     setTrackVolume,
+    noiseTracks,
+    toggleNoise,
+    setNoiseVolume,
+    binaural,
+    toggleBinaural,
+    setBinauralVolume,
+    customRecipes,
+    saveCustomRecipe,
+    deleteCustomRecipe,
+    autoFadeOnBreak,
+    setAutoFadeOnBreak,
+    isBreakDucking,
     masterVolume,
     setMasterVolume,
     isMuted,
@@ -153,6 +167,14 @@ const AudioDrawer = ({ onClose, isOpen = true }) => {
   const [ytMusicUrlInput, setYtMusicUrlInput] = useState('');
   const [appleMusicUrlInput, setAppleMusicUrlInput] = useState('');
   const [isRefreshingStreams, setIsRefreshingStreams] = useState(false);
+  const [recipeName, setRecipeName] = useState('');
+
+  const handleSaveRecipe = (e) => {
+    e.preventDefault();
+    if (!recipeName.trim()) return;
+    saveCustomRecipe(recipeName.trim());
+    setRecipeName('');
+  };
 
   const handleCustomSubmit = (e) => {
     if (e) e.preventDefault();
@@ -479,7 +501,7 @@ const AudioDrawer = ({ onClose, isOpen = true }) => {
                   />
                 </div>
               </div>
-              {/* Quick volume jump presets */}
+              {/* Quick volume jump presets + Auto-fade on break */}
               <div className="master-volume-quick-steps">
                 {[25, 50, 75, 100].map(pct => (
                   <button
@@ -495,18 +517,36 @@ const AudioDrawer = ({ onClose, isOpen = true }) => {
                   </button>
                 ))}
               </div>
+              <div className="fs-audio-autofade-row">
+                <div>
+                  <div className="fs-audio-autofade-title">Auto-fade on break</div>
+                  <div className="fs-audio-autofade-sub">
+                    {isBreakDucking && autoFadeOnBreak ? 'Ducked for break · restores on focus' : 'Gently lowers ambient volume during breaks'}
+                  </div>
+                </div>
+                <label className="ios-toggle">
+                  <input
+                    type="checkbox"
+                    checked={autoFadeOnBreak}
+                    onChange={(e) => setAutoFadeOnBreak(e.target.checked)}
+                    aria-label="Auto-fade audio on break"
+                  />
+                  <span className="ios-toggle-slider" />
+                </label>
+              </div>
             </div>
 
-            {/* Soundscape Presets */}
+            {/* Soundscape Presets & Custom Recipes */}
             <div className="audio-presets-section">
               <div className="section-label-header">
-                <span className="section-label-small">Instant Soundscapes</span>
-                <span className="section-sub-hint">One-click focus mixes</span>
+                <span className="section-label-small">Soundscape Recipes</span>
+                <span className="section-sub-hint">Built-in & saved mixes</span>
               </div>
               <div className="presets-chips">
                 {SOUND_PRESETS.map((p) => (
                   <button
                     key={p.id}
+                    type="button"
                     className="preset-chip"
                     onClick={() => applyPreset(p)}
                     id={`preset-${p.id}`}
@@ -515,6 +555,130 @@ const AudioDrawer = ({ onClose, isOpen = true }) => {
                     <span className="preset-chip-name">{p.name}</span>
                   </button>
                 ))}
+                {customRecipes.map((r) => (
+                  <div key={r.id} className="fs-custom-recipe-chip">
+                    <button
+                      type="button"
+                      className="fs-custom-recipe-apply"
+                      onClick={() => applyPreset(r)}
+                      title={`Apply saved mix: ${r.name}`}
+                    >
+                      {r.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="fs-custom-recipe-del"
+                      onClick={() => deleteCustomRecipe(r.id)}
+                      aria-label={`Delete recipe ${r.name}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <form className="fs-recipe-save-form" onSubmit={handleSaveRecipe}>
+                <input
+                  type="text"
+                  value={recipeName}
+                  onChange={(e) => setRecipeName(e.target.value)}
+                  placeholder="Save active mix as recipe (e.g. Rain + 40Hz)..."
+                  maxLength={32}
+                  className="custom-stream-input"
+                  aria-label="Custom soundscape recipe name"
+                />
+                <button
+                  type="submit"
+                  className="custom-stream-btn"
+                  disabled={!recipeName.trim() || activeAmbientCount === 0}
+                >
+                  Save Mix
+                </button>
+              </form>
+            </div>
+
+            {/* Binaural Beats Focus Frequencies */}
+            <div className="audio-presets-section">
+              <div className="section-label-header">
+                <span className="section-label-small">Binaural Beats</span>
+                <span className="section-sub-hint">Best with headphones</span>
+              </div>
+              <div className="fs-binaural-grid">
+                {BINAURAL_PRESETS.map((preset) => {
+                  const isActive = binaural.playing && binaural.presetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`fs-binaural-card ${isActive ? 'active' : ''}`}
+                      onClick={() => toggleBinaural(preset.id)}
+                      data-testid={`binaural-${preset.id}`}
+                    >
+                      <div className="fs-binaural-label">{preset.label}</div>
+                      <div className="fs-binaural-sub">{preset.subtitle}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              {binaural.playing && (
+                <div className="track-slider-row" style={{ marginTop: 10 }}>
+                  <div className="slider-track-wrap">
+                    <input
+                      type="range"
+                      min="5"
+                      max="100"
+                      value={Math.round(binaural.volume * 100)}
+                      onChange={(e) => setBinauralVolume(parseFloat(e.target.value) / 100)}
+                      className="audio-slider track-slider"
+                      aria-label="Binaural beats volume"
+                      style={{ '--slider-progress': `${Math.round(binaural.volume * 100)}%` }}
+                    />
+                  </div>
+                  <span className="track-volume-pct tabular-nums">{Math.round(binaural.volume * 100)}%</span>
+                </div>
+              )}
+            </div>
+
+            {/* Procedural Focus Noise (Brown, Pink, Soft White) */}
+            <div className="audio-presets-section">
+              <div className="section-label-header">
+                <span className="section-label-small">Focus Noise</span>
+                <span className="section-sub-hint">Synthesized real-time audio</span>
+              </div>
+              <div className="fs-noise-list">
+                {NOISE_CHANNELS.map((ch) => {
+                  const st = noiseTracks[ch.id] || { playing: false, volume: ch.defaultVol };
+                  return (
+                    <div key={ch.id} className={`fs-noise-row ${st.playing ? 'active' : ''}`}>
+                      <button
+                        type="button"
+                        className="fs-noise-toggle"
+                        onClick={() => toggleNoise(ch.id)}
+                        data-testid={`noise-${ch.id}`}
+                      >
+                        <span className="fs-noise-title">{ch.label}</span>
+                        <span className="fs-noise-sub">{ch.subtitle}</span>
+                      </button>
+                      <div className="fs-noise-slider-group">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={Math.round(st.volume * 100)}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value) / 100;
+                            setNoiseVolume(ch.id, val);
+                            if (!st.playing && val > 0) toggleNoise(ch.id);
+                          }}
+                          className="audio-slider track-slider"
+                          aria-label={`${ch.label} volume`}
+                          style={{ '--slider-progress': `${Math.round(st.volume * 100)}%` }}
+                        />
+                        <span className="track-volume-pct tabular-nums">{Math.round(st.volume * 100)}%</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

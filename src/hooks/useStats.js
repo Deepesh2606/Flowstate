@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { subscribeSessions } from '../firebase/firestore';
 
-const isSameDay = (dateStr, date) => dateStr === date.toISOString().split('T')[0];
+const FREEZE_STORAGE_KEY = 'flowstate_streak_freezes_v1';
+const FREEZE_EVENT = 'flowstate:streak-freezes-updated';
 
 const getDateNDaysAgo = (n) => {
   const d = new Date();
@@ -10,17 +11,39 @@ const getDateNDaysAgo = (n) => {
   return d.toISOString().split('T')[0];
 };
 
+const loadUsedFreezes = () => {
+  try {
+    const raw = localStorage.getItem(FREEZE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export const useStats = () => {
   const { currentUser } = useAuth();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [usedFreezeDates, setUsedFreezeDates] = useState(loadUsedFreezes);
+
+  useEffect(() => {
+    const syncFreezes = () => setUsedFreezeDates(loadUsedFreezes());
+    window.addEventListener(FREEZE_EVENT, syncFreezes);
+    window.addEventListener('storage', syncFreezes);
+    return () => {
+      window.removeEventListener(FREEZE_EVENT, syncFreezes);
+      window.removeEventListener('storage', syncFreezes);
+    };
+  }, []);
 
   useEffect(() => {
     if (!currentUser) {
       try {
         const saved = JSON.parse(localStorage.getItem('flowstate_guest_sessions') || '[]');
         setSessions(saved);
-      } catch (e) {
+      } catch {
         setSessions([]);
       }
       setLoading(false);
@@ -29,7 +52,9 @@ export const useStats = () => {
         try {
           const saved = JSON.parse(localStorage.getItem('flowstate_guest_sessions') || '[]');
           setSessions(saved);
-        } catch (e) {}
+        } catch {
+          // ignore
+        }
       };
       window.addEventListener('flowstate_guest_sessions_updated', handleGuestUpdate);
       return () => window.removeEventListener('flowstate_guest_sessions_updated', handleGuestUpdate);
@@ -44,6 +69,7 @@ export const useStats = () => {
   }, [currentUser]);
 
   const today = new Date().toISOString().split('T')[0];
+  const yesterday = getDateNDaysAgo(1);
 
   // Today's total focus time (seconds)
   const todayFocusTime = sessions
@@ -60,6 +86,14 @@ export const useStats = () => {
     return { date, label, total };
   });
 
+  const thisWeekFocusTime = weeklyData.reduce((acc, d) => acc + d.total, 0);
+
+  const lastWeekStart = getDateNDaysAgo(13);
+  const lastWeekEnd = getDateNDaysAgo(7);
+  const lastWeekFocusTime = sessions
+    .filter((s) => s.date >= lastWeekStart && s.date <= lastWeekEnd)
+    .reduce((acc, s) => acc + (s.duration || 0), 0);
+
   // Subject breakdown (all time)
   const subjectMap = {};
   sessions.forEach((s) => {
@@ -70,27 +104,53 @@ export const useStats = () => {
     .map(([subject, total]) => ({ subject, total }))
     .sort((a, b) => b.total - a.total);
 
-  // Streak calculation
+  // Streak Freeze Token calculation: earn 1 token for every 5 unique active study days (+1 starter token)
+  const uniqueStudyDates = [...new Set(sessions.map((s) => s.date).filter(Boolean))];
+  const earnedFreezeTokens = 1 + Math.floor(uniqueStudyDates.length / 5);
+  const freezeTokensAvailable = Math.max(0, earnedFreezeTokens - usedFreezeDates.length);
+
+  const hasStudiedYesterday = uniqueStudyDates.includes(yesterday);
+  const yesterdayAlreadyFrozen = usedFreezeDates.includes(yesterday);
+  const canFreezeYesterday =
+    !hasStudiedYesterday && !yesterdayAlreadyFrozen && freezeTokensAvailable > 0;
+
+  const consumeStreakFreeze = useCallback(
+    (targetDate = yesterday) => {
+      if (!targetDate) return false;
+      const currentUsed = loadUsedFreezes();
+      if (currentUsed.includes(targetDate)) return false;
+      if (earnedFreezeTokens - currentUsed.length <= 0) return false;
+      const next = [...currentUsed, targetDate];
+      try {
+        localStorage.setItem(FREEZE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      setUsedFreezeDates(next);
+      window.dispatchEvent(new Event(FREEZE_EVENT));
+      return true;
+    },
+    [earnedFreezeTokens, yesterday]
+  );
+
+  // Streak calculation (merges study dates and frozen bridge dates)
   const calculateStreaks = () => {
-    const uniqueDates = [...new Set(sessions.map((s) => s.date))].sort().reverse();
+    const bridgedDates = [...new Set([...uniqueStudyDates, ...usedFreezeDates])].sort().reverse();
     let current = 0;
     let longest = 0;
     let streak = 0;
     let prev = null;
 
-    for (const dateStr of uniqueDates) {
+    for (const dateStr of bridgedDates) {
       const d = new Date(dateStr + 'T00:00:00');
       if (!prev) {
-        // Check if today or yesterday to start streak
         const todayDate = new Date(today + 'T00:00:00');
-        const diffMs = todayDate - d;
-        const diffDays = Math.round(diffMs / 86400000);
+        const diffDays = Math.round((todayDate - d) / 86400000);
         if (diffDays <= 1) streak = 1;
         else break;
       } else {
         const prevDate = new Date(prev + 'T00:00:00');
-        const diffMs = prevDate - d;
-        const diffDays = Math.round(diffMs / 86400000);
+        const diffDays = Math.round((prevDate - d) / 86400000);
         if (diffDays === 1) streak++;
         else break;
       }
@@ -99,10 +159,9 @@ export const useStats = () => {
 
     current = streak;
 
-    // Longest streak
     let tempStreak = 0;
     let tempPrev = null;
-    for (const dateStr of [...uniqueDates].reverse()) {
+    for (const dateStr of [...bridgedDates].reverse()) {
       if (!tempPrev) {
         tempStreak = 1;
       } else {
@@ -121,7 +180,7 @@ export const useStats = () => {
 
   const { current: currentStreak, longest: longestStreak } = calculateStreaks();
 
-  // Daily focus map (last 365 days for Deep Work Heatmap across 3M / 6M / 1Y views)
+  // Daily focus map (last 365 days for Deep Work Heatmap)
   const monthlyData = (() => {
     const result = {};
     const now = new Date();
@@ -137,13 +196,13 @@ export const useStats = () => {
         result[s.date] += s.duration || 0;
       }
     });
-    return result; // { 'YYYY-MM-DD': seconds }
+    return result;
   })();
 
-  // Best time of day (which 2-hour window has the most focus time)
+  // Best time of day (2-hour window)
   const bestTimeOfDay = (() => {
-    const buckets = new Array(12).fill(0); // 12 two-hour buckets
-    sessions.forEach(s => {
+    const buckets = new Array(12).fill(0);
+    sessions.forEach((s) => {
       if (!s.timestamp) return;
       const hour = new Date(s.timestamp).getHours();
       const bucket = Math.floor(hour / 2);
@@ -162,29 +221,34 @@ export const useStats = () => {
 
   // Weekly subject trend (last 4 weeks, top subjects)
   const weeklySubjectTrend = (() => {
-    const weeks = [0, 1, 2, 3].map(w => {
-      const weekStart = new Date();
-      weekStart.setDate(weekStart.getDate() - (w * 7 + 6));
-      const weekEnd = new Date();
-      weekEnd.setDate(weekEnd.getDate() - (w * 7));
-      return { start: weekStart.toISOString().split('T')[0], end: weekEnd.toISOString().split('T')[0], label: w === 0 ? 'This week' : `${w}w ago` };
-    }).reverse();
+    const weeks = [0, 1, 2, 3]
+      .map((w) => {
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - (w * 7 + 6));
+        const weekEnd = new Date();
+        weekEnd.setDate(weekEnd.getDate() - w * 7);
+        return {
+          start: weekStart.toISOString().split('T')[0],
+          end: weekEnd.toISOString().split('T')[0],
+          label: w === 0 ? 'This week' : `${w}w ago`,
+        };
+      })
+      .reverse();
 
-    const subjectSet = new Set(sessions.slice(0, 100).map(s => s.subject).filter(Boolean));
+    const subjectSet = new Set(sessions.slice(0, 100).map((s) => s.subject).filter(Boolean));
     const topSubjects = [...subjectSet].slice(0, 3);
 
-    return topSubjects.map(subj => ({
+    return topSubjects.map((subj) => ({
       subject: subj,
-      data: weeks.map(w => ({
+      data: weeks.map((w) => ({
         label: w.label,
         total: sessions
-          .filter(s => s.subject === subj && s.date >= w.start && s.date <= w.end)
+          .filter((s) => s.subject === subj && s.date >= w.start && s.date <= w.end)
           .reduce((acc, s) => acc + (s.duration || 0), 0),
       })),
     }));
   })();
 
-  // All-time total focus hours
   const totalFocusTime = sessions.reduce((acc, s) => acc + (s.duration || 0), 0);
 
   return {
@@ -192,6 +256,8 @@ export const useStats = () => {
     loading,
     todayFocusTime,
     weeklyData,
+    thisWeekFocusTime,
+    lastWeekFocusTime,
     subjectBreakdown,
     currentStreak,
     longestStreak,
@@ -200,5 +266,9 @@ export const useStats = () => {
     bestTimeOfDay,
     weeklySubjectTrend,
     totalFocusTime,
+    freezeTokensAvailable,
+    usedFreezeDates,
+    canFreezeYesterday,
+    consumeStreakFreeze,
   };
 };

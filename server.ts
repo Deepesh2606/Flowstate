@@ -71,6 +71,8 @@ interface RoomMember {
   photoURL: string;
   topic: string;
   status: string;
+  roundGoal: string;
+  goalDone: boolean;
   joinedAt: number;
 }
 
@@ -107,10 +109,21 @@ interface StudyRoom {
   messages: RoomMessage[];
 }
 
+interface BuddyProfile {
+  handle: string;
+  displayName: string;
+  streakDays: number;
+  todayMinutes: number;
+  status: string;
+  roomCode: string | null;
+  updatedAt: number;
+}
+
 interface ClientSession {
   ws: WebSocket;
   memberId: string;
   roomId: string | null;
+  buddyHandle: string | null;
 }
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -118,6 +131,7 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const rooms = new Map<string, StudyRoom>();
 const clients = new Set<ClientSession>();
+const onlineBuddies = new Map<string, { session: ClientSession; profile: BuddyProfile }>();
 
 const createPublicRoom = (opts: {
   id: string;
@@ -323,8 +337,16 @@ setInterval(() => {
   const now = Date.now();
   for (const [id, room] of rooms.entries()) {
     const wasRunning = room.timer.isRunning;
+    const prevPhase = room.timer.phase;
     normalizeTimer(room);
     if (wasRunning && !room.timer.isRunning) {
+      if (prevPhase === 'focus') {
+        broadcastToRoom(room.id, {
+          type: 'room:roundComplete',
+          roomName: room.name,
+          focusMinutes: room.timer.focusMinutes,
+        });
+      }
       broadcastRoomState(room);
       broadcastRoomsList();
     }
@@ -628,6 +650,152 @@ async function startServer() {
     }
   });
 
+  // ── Gemini Study Reader Quiz & Flashcards Endpoint ─────────────────────────
+  app.post('/api/gemini/study-quiz', async (req, res) => {
+    const title = sanitizeText(req.body?.title, 140) || 'Study Notes';
+    const subject = sanitizeText(req.body?.subject, 100) || title;
+    const text = sanitizeText(req.body?.text, 14000);
+    const count = Math.max(2, Math.min(8, Number(req.body?.count) || 4));
+
+    if (!text || text.length < 20) {
+      res.status(400).json({ error: 'Please provide at least a paragraph of study notes or highlights to generate a quiz.' });
+      return;
+    }
+
+    let ai: GoogleGenAI;
+    try {
+      ai = getGeminiClient();
+    } catch (err) {
+      res.status(503).json({
+        error: err instanceof Error ? err.message : 'Gemini service is unavailable.',
+      });
+      return;
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Document title: "${title}" (Subject: ${subject})\n\nGenerate ${count} comprehension quiz items based strictly on this material:\n\n${text}`,
+        config: {
+          systemInstruction:
+            'You are a precision study coach creating active-recall multiple-choice questions and concise flashcard answers directly from the user’s uploaded study material.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: { type: Type.STRING, description: 'Two-sentence high-yield synthesis of the excerpt' },
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    question: { type: Type.STRING },
+                    options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    correctIndex: { type: Type.INTEGER },
+                    answer: { type: Type.STRING, description: 'Concise flashcard answer & explanation' },
+                  },
+                  required: ['question', 'options', 'correctIndex', 'answer'],
+                },
+              },
+            },
+            required: ['summary', 'questions'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+        res.status(502).json({ error: 'Unable to parse quiz questions from model response.' });
+        return;
+      }
+      res.json({
+        summary: typeof parsed.summary === 'string' ? parsed.summary : '',
+        questions: parsed.questions.slice(0, count),
+      });
+    } catch (err) {
+      console.error('Gemini study-quiz error:', err);
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Failed to generate study quiz.',
+      });
+    }
+  });
+
+  // ── Gemini Smart Study Blueprint Endpoint ──────────────────────────────────
+  app.post('/api/gemini/study-blueprint', async (req, res) => {
+    const examTitle = sanitizeText(req.body?.examTitle, 100);
+    const examDate = sanitizeText(req.body?.examDate, 20);
+    const dailyMinutes = Math.max(15, Math.min(480, Math.round(Number(req.body?.dailyMinutes) || 90)));
+    const rawTopics = Array.isArray(req.body?.topics) ? req.body.topics : [];
+    const topics = rawTopics
+      .map((t: unknown) => sanitizeText(t, 120))
+      .filter(Boolean)
+      .slice(0, 24);
+
+    if (!examTitle || !examDate || topics.length === 0) {
+      res.status(400).json({ error: 'Exam title, exam date, and at least one syllabus topic are required.' });
+      return;
+    }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    let ai: GoogleGenAI;
+    try {
+      ai = getGeminiClient();
+    } catch (err) {
+      res.status(503).json({
+        error: err instanceof Error ? err.message : 'Gemini service is unavailable.',
+      });
+      return;
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Today is ${todayStr}. Exam: "${examTitle}" on ${examDate}. Daily budget: ${dailyMinutes} minutes.\nSyllabus topics:\n${topics.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nBuild an actionable day-by-day study blueprint (up to 14 key study days between today and the exam date) distributing every topic plus active-recall review sessions before exam day.`,
+        config: {
+          systemInstruction:
+            'You are an exam strategist. Create realistic, spaced-out daily study targets with YYYY-MM-DD dates strictly between today and the exam date.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              strategyNote: { type: Type.STRING },
+              days: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    date: { type: Type.STRING, description: 'YYYY-MM-DD' },
+                    focusTopic: { type: Type.STRING },
+                    action: { type: Type.STRING, description: 'Concrete study action or recall drill' },
+                    targetMinutes: { type: Type.INTEGER },
+                  },
+                  required: ['date', 'focusTopic', 'action', 'targetMinutes'],
+                },
+              },
+            },
+            required: ['strategyNote', 'days'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      if (!parsed || !Array.isArray(parsed.days)) {
+        res.status(502).json({ error: 'Unable to parse study blueprint.' });
+        return;
+      }
+      res.json({
+        strategyNote: typeof parsed.strategyNote === 'string' ? parsed.strategyNote : '',
+        days: parsed.days.slice(0, 21),
+      });
+    } catch (err) {
+      console.error('Gemini study-blueprint error:', err);
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Failed to generate study blueprint.',
+      });
+    }
+  });
+
   // ── Vite Dev Middleware (HMR disabled per runtime environment) or Static ───
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -687,6 +855,7 @@ async function startServer() {
       ws,
       memberId: `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       roomId: null,
+      buddyHandle: null,
     };
     clients.add(session);
 
@@ -751,6 +920,7 @@ async function startServer() {
         const avatar = sanitizeText(msg.avatar, 4) || '⭐';
         const photoURL = sanitizeText(msg.photoURL, 300);
         const topic = sanitizeText(msg.topic, 48) || 'Deep Work';
+        const roundGoal = sanitizeText(msg.roundGoal, 100);
 
         session.roomId = targetRoom.id;
         targetRoom.lastActiveAt = Date.now();
@@ -761,6 +931,8 @@ async function startServer() {
           photoURL,
           topic,
           status: 'In Flowstate',
+          roundGoal,
+          goalDone: false,
           joinedAt: Date.now(),
         });
 
@@ -816,6 +988,7 @@ async function startServer() {
         const avatar = sanitizeText(msg.avatar, 4) || '⭐';
         const photoURL = sanitizeText(msg.photoURL, 300);
         const topic = sanitizeText(msg.topic, 48) || 'Deep Work';
+        const roundGoal = sanitizeText(msg.roundGoal, 100);
 
         session.roomId = newRoom.id;
         newRoom.members.set(session.memberId, {
@@ -825,11 +998,59 @@ async function startServer() {
           photoURL,
           topic,
           status: 'Hosting Room',
+          roundGoal,
+          goalDone: false,
           joinedAt: Date.now(),
         });
 
         broadcastRoomState(newRoom);
         broadcastRoomsList();
+        return;
+      }
+
+      if (type === 'buddy:register') {
+        const handle = sanitizeText(msg.handle, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!handle) return;
+        const displayName = sanitizeText(msg.displayName, 32) || 'Guest Scholar';
+        const streakDays = Math.max(0, Math.min(9999, Math.round(Number(msg.streakDays) || 0)));
+        const todayMinutes = Math.max(0, Math.min(1440, Math.round(Number(msg.todayMinutes) || 0)));
+        const status = sanitizeText(msg.status, 40) || 'Online';
+        const roomCode = session.roomId ? rooms.get(session.roomId)?.code || null : null;
+
+        if (session.buddyHandle && session.buddyHandle !== handle) {
+          onlineBuddies.delete(session.buddyHandle);
+        }
+        session.buddyHandle = handle;
+        onlineBuddies.set(handle, {
+          session,
+          profile: { handle, displayName, streakDays, todayMinutes, status, roomCode, updatedAt: Date.now() },
+        });
+        const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
+        for (const client of clients) {
+          sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
+        }
+        return;
+      }
+
+      if (type === 'buddy:nudge') {
+        const targetHandle = sanitizeText(msg.targetHandle, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const fromName = sanitizeText(msg.fromName, 32) || 'Study Buddy';
+        const message = sanitizeText(msg.message, 120) || 'Time for a focus sprint!';
+        const roomCode = sanitizeText(msg.roomCode, 20);
+        const target = onlineBuddies.get(targetHandle);
+        if (target) {
+          sendJson(target.session.ws, {
+            type: 'buddy:nudged',
+            fromHandle: session.buddyHandle || '',
+            fromName,
+            message,
+            roomCode,
+            timestamp: Date.now(),
+          });
+          sendJson(ws, { type: 'buddy:nudgeSent', targetHandle, delivered: true });
+        } else {
+          sendJson(ws, { type: 'buddy:nudgeSent', targetHandle, delivered: false });
+        }
         return;
       }
 
@@ -908,6 +1129,20 @@ async function startServer() {
         return;
       }
 
+      if (type === 'member:goal' && member) {
+        if (typeof msg.goal === 'string') {
+          member.roundGoal = sanitizeText(msg.goal, 100);
+          if (msg.goalDone === undefined) {
+            member.goalDone = false;
+          }
+        }
+        if (typeof msg.goalDone === 'boolean') {
+          member.goalDone = msg.goalDone;
+        }
+        broadcastRoomState(activeRoom);
+        return;
+      }
+
       if (type === 'room:reaction') {
         const emoji = sanitizeText(msg.emoji, 6);
         if (!emoji) return;
@@ -944,6 +1179,16 @@ async function startServer() {
     ws.on('close', () => {
       clearInterval(pingInterval);
       clients.delete(session);
+      if (session.buddyHandle) {
+        const existing = onlineBuddies.get(session.buddyHandle);
+        if (existing?.session === session) {
+          onlineBuddies.delete(session.buddyHandle);
+          const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
+          for (const client of clients) {
+            sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
+          }
+        }
+      }
       leaveCurrentRoom(session);
     });
   });

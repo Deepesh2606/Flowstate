@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStats } from '../../hooks/useStats';
 import { useSettings } from '../../hooks/useSettings';
-import { IconStats } from '../Icons';
 import GoogleSignInButton from '../Auth/GoogleSignInButton';
 import WeeklyBarChart from './WeeklyBarChart';
 import SubjectBreakdown from './SubjectBreakdown';
@@ -10,7 +9,10 @@ import HeatmapCalendar from './HeatmapCalendar';
 import SubjectTrendChart from './SubjectTrendChart';
 import ReportCard from './ReportCard';
 import LeaderboardView from './LeaderboardView';
+import FocusSanctuary from './FocusSanctuary';
+import FocusInsights from './FocusInsights';
 import ExamPlanner from '../Planner/ExamPlanner';
+import DailyTimeBlocker from '../Planner/DailyTimeBlocker';
 import ProUpgradeModal from '../Settings/ProUpgradeModal';
 import { IconLock } from '../Icons';
 import {
@@ -30,7 +32,6 @@ const formatTime = (seconds) => {
   return `${m}m`;
 };
 
-// Daily Deep Work Goal Ring (SVG progress bar synced with DailyGoalInput)
 const GoalRing = ({ current, goalMinutes, onChangeGoalMinutes }) => {
   const safeMinutes = clampDailyGoalMinutes(goalMinutes);
   const { progress, percentage, remainingSeconds, isComplete } = computeDailyGoalProgress(
@@ -109,7 +110,6 @@ const GoalRing = ({ current, goalMinutes, onChangeGoalMinutes }) => {
   );
 };
 
-// XP & Leveling System
 const LevelBar = ({ totalFocusTime }) => {
   const totalXP = Math.floor((totalFocusTime || 0) / 60) * 10;
   const currentLevel = Math.floor(Math.sqrt(totalXP / 100)) + 1;
@@ -132,7 +132,6 @@ const LevelBar = ({ totalFocusTime }) => {
   );
 };
 
-// Unlockable Badges Gamification
 const UnlockableBadges = ({ currentStreak, totalSessions, totalFocusTime }) => {
   const BADGES = [
     { id: 'first_session', name: 'First Step', icon: '🌱', desc: 'Completed first session', unlocked: totalSessions >= 1 },
@@ -147,10 +146,10 @@ const UnlockableBadges = ({ currentStreak, totalSessions, totalFocusTime }) => {
     <div className="glass-card">
       <div className="section-header">
         <span className="section-title">Unlockable Badges</span>
-        <span className="section-sub">{BADGES.filter(b => b.unlocked).length} / {BADGES.length} Unlocked</span>
+        <span className="section-sub">{BADGES.filter((b) => b.unlocked).length} / {BADGES.length} Unlocked</span>
       </div>
       <div className="badges-grid">
-        {BADGES.map(badge => (
+        {BADGES.map((badge) => (
           <div key={badge.id} className={`badge-card ${badge.unlocked ? 'unlocked' : 'locked'}`} title={badge.desc}>
             <div className="badge-icon">{badge.unlocked ? badge.icon : '🔒'}</div>
             <div className="badge-name">{badge.name}</div>
@@ -162,26 +161,72 @@ const UnlockableBadges = ({ currentStreak, totalSessions, totalFocusTime }) => {
   );
 };
 
-// Export helper
-const exportSessions = (sessions, format = 'csv') => {
+export const exportSessionsFile = (sessions, format = 'csv') => {
   if (format === 'csv') {
-    const header = 'date,subject,duration_min,mode,timestamp\n';
-    const rows = sessions.map(s =>
-      `${s.date},${(s.subject || '').replace(/,/g, ';')},${Math.round((s.duration || 0) / 60)},${s.mode || ''},${s.timestamp || ''}`
-    ).join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const header = 'date,subject,duration_min,mode,intent,distractions,strict_broken,timestamp\n';
+    const rows = sessions
+      .map((s) =>
+        [
+          s.date || '',
+          `"${String(s.subject || '').replace(/"/g, '""')}"`,
+          Math.round((s.duration || 0) / 60),
+          s.timerMode || s.mode || '',
+          `"${String(s.intent || '').replace(/"/g, '""')}"`,
+          Number(s.distractionCount) || 0,
+          s.strictBroken ? 'yes' : 'no',
+          s.timestamp || '',
+        ].join(',')
+      )
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'flowstate-sessions.csv'; a.click();
-    URL.revokeObjectURL(url);
-  } else {
-    const blob = new Blob([JSON.stringify(sessions, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'flowstate-sessions.json'; a.click();
-    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'flowstate-sessions.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
   }
+
+  if (format === 'md') {
+    const totalMin = Math.round(sessions.reduce((acc, s) => acc + (s.duration || 0), 0) / 60);
+    const lines = [
+      '# FLOWSTATE Study Log',
+      '',
+      `Total sessions: **${sessions.length}** · Total time: **${Math.floor(totalMin / 60)}h ${totalMin % 60}m**`,
+      '',
+      '| Date | Subject | Duration | Mode | Intent | Distractions |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...sessions.map(
+        (s) =>
+          `| ${s.date || ''} | ${String(s.subject || 'General').replace(/\|/g, '/')} | ${Math.round((s.duration || 0) / 60)}m | ${s.timerMode || s.mode || 'pomodoro'} | ${String(s.intent || '—').replace(/\|/g, '/')} | ${Number(s.distractionCount) || 0} |`
+      ),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'flowstate-sessions.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+
+  const blob = new Blob([JSON.stringify(sessions, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'flowstate-sessions.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups }) => {
+const StatsTab = ({
+  initialSubTab = 'stats',
+  onSubTabConsumed,
+  onOpenStudyGroups,
+  onLaunchBlock,
+}) => {
   const { currentUser } = useAuth();
   const { settings, updateSettings } = useSettings();
   const {
@@ -189,6 +234,8 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
     sessions,
     todayFocusTime,
     weeklyData,
+    thisWeekFocusTime,
+    lastWeekFocusTime,
     subjectBreakdown,
     currentStreak,
     longestStreak,
@@ -197,9 +244,13 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
     bestTimeOfDay,
     weeklySubjectTrend,
     totalFocusTime,
+    freezeTokensAvailable,
+    canFreezeYesterday,
+    consumeStreakFreeze,
   } = useStats();
 
   const [subTab, setSubTab] = useState(initialSubTab);
+  const [plannerMode, setPlannerMode] = useState('schedule'); // 'schedule' | 'exams'
   const [showDetails, setShowDetails] = useState(true);
   const [showReport, setShowReport] = useState(false);
   const [showProModal, setShowProModal] = useState(false);
@@ -233,21 +284,21 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
         </button>
         <button
           type="button"
+          className={`stats-subnav-pill ${subTab === 'planner' ? 'active' : ''}`}
+          onClick={() => handleSubTabChange('planner')}
+          role="tab"
+          aria-selected={subTab === 'planner'}
+        >
+          Planner
+        </button>
+        <button
+          type="button"
           className={`stats-subnav-pill ${subTab === 'leaderboard' ? 'active' : ''}`}
           onClick={() => handleSubTabChange('leaderboard')}
           role="tab"
           aria-selected={subTab === 'leaderboard'}
         >
           Leaderboard {settings?.isPro ? '' : <IconLock size={12} style={{ marginLeft: '4px' }} />}
-        </button>
-        <button
-          type="button"
-          className={`stats-subnav-pill ${subTab === 'planner' ? 'active' : ''}`}
-          onClick={() => handleSubTabChange('planner')}
-          role="tab"
-          aria-selected={subTab === 'planner'}
-        >
-          Exam Plan
         </button>
       </div>
     </div>
@@ -273,14 +324,48 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {renderSubNav()}
-        <ExamPlanner
-          exams={settings?.exams || []}
-          onChange={(exams) => updateSettings({ exams })}
-          showExamDeadline={settings?.showExamDeadline ?? true}
-          onToggleShow={(val) => updateSettings({ showExamDeadline: val })}
-        />
+
+        <div className="fs-planner-switcher" role="tablist" aria-label="Planner views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={plannerMode === 'schedule'}
+            className={`fs-planner-switch-btn ${plannerMode === 'schedule' ? 'is-active' : ''}`}
+            onClick={() => setPlannerMode('schedule')}
+          >
+            Daily Time-Blocks
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={plannerMode === 'exams'}
+            className={`fs-planner-switch-btn ${plannerMode === 'exams' ? 'is-active' : ''}`}
+            onClick={() => setPlannerMode('exams')}
+          >
+            Exam Blueprints
+          </button>
+        </div>
+
+        {plannerMode === 'schedule' ? (
+          <DailyTimeBlocker
+            exams={settings?.exams || []}
+            onLaunchBlock={onLaunchBlock}
+          />
+        ) : (
+          <ExamPlanner
+            exams={settings?.exams || []}
+            onChange={(exams) => updateSettings({ exams })}
+            showExamDeadline={settings?.showExamDeadline ?? true}
+            onToggleShow={(val) => updateSettings({ showExamDeadline: val })}
+            onLaunchBlock={onLaunchBlock}
+          />
+        )}
+
         <button type="button" className="planner-groups-btn" onClick={onOpenStudyGroups}>
-          <span><strong>Study with a group</strong><small>Create a private room or join a live focus hall.</small></span>
+          <span>
+            <strong>Study with a group or buddy</strong>
+            <small>Create a private room, declare round goals, or nudge an accountability partner.</small>
+          </span>
           <span aria-hidden="true">→</span>
         </button>
         <ProUpgradeModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
@@ -332,31 +417,39 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
         )}
       </div>
 
+      {/* Focus Sanctuary + Streak Freeze Tokens */}
+      <FocusSanctuary
+        thisWeekFocusTime={thisWeekFocusTime}
+        freezeTokensAvailable={freezeTokensAvailable}
+        canFreezeYesterday={canFreezeYesterday}
+        onUseStreakFreeze={() => consumeStreakFreeze()}
+      />
+
       {/* Summary cards */}
       <div className="stats-grid">
         <div className="stat-card accent">
           <div className="stat-card-label">Today's Focus</div>
-          <div className="stat-card-value">{formatTime(todayFocusTime)}</div>
+          <div className="stat-card-value tabular-nums">{formatTime(todayFocusTime)}</div>
           <div className="stat-card-sub">Keep it up!</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Total Sessions</div>
-          <div className="stat-card-value">{totalSessions}</div>
+          <div className="stat-card-value tabular-nums">{totalSessions}</div>
           <div className="stat-card-sub">all time</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-label">All-Time Focus</div>
-          <div className="stat-card-value">{formatTime(totalFocusTime)}</div>
+          <div className="stat-card-value tabular-nums">{formatTime(totalFocusTime)}</div>
           <div className="stat-card-sub">cumulative</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Longest Streak</div>
-          <div className="stat-card-value">{longestStreak}d</div>
+          <div className="stat-card-value tabular-nums">{longestStreak}d</div>
           <div className="stat-card-sub">personal best</div>
         </div>
       </div>
 
-      {/* Deep Work History Heatmap (primary visual focal anchor) */}
+      {/* Deep Work History Heatmap */}
       <div className="glass-card heatmap-host-card">
         <HeatmapCalendar monthlyData={monthlyData} sessions={sessions} />
       </div>
@@ -364,6 +457,7 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
       {/* Action buttons */}
       <div className="stats-actions-row">
         <button
+          type="button"
           className="stats-action-btn"
           onClick={() => setShowReport(true)}
           id="stats-report-btn"
@@ -371,25 +465,36 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
           Weekly Report
         </button>
         <button
+          type="button"
           className="stats-action-btn"
-          onClick={() => exportSessions(sessions, 'csv')}
+          onClick={() => exportSessionsFile(sessions, 'csv')}
           id="stats-export-csv-btn"
         >
           Export CSV
         </button>
         <button
+          type="button"
           className="stats-action-btn"
-          onClick={() => exportSessions(sessions, 'json')}
+          onClick={() => exportSessionsFile(sessions, 'json')}
           id="stats-export-json-btn"
         >
           Export JSON
+        </button>
+        <button
+          type="button"
+          className="stats-action-btn"
+          onClick={() => exportSessionsFile(sessions, 'md')}
+          id="stats-export-md-btn"
+        >
+          Export Markdown
         </button>
       </div>
 
       {/* Toggle detailed breakdown */}
       <button
+        type="button"
         className="toggle-btn"
-        onClick={() => setShowDetails(v => !v)}
+        onClick={() => setShowDetails((v) => !v)}
         id="stats-toggle-details"
         aria-expanded={showDetails}
       >
@@ -398,7 +503,14 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
 
       {showDetails && (
         <>
-          {/* Weekly Bar Chart + Subject Breakdown side-by-side on desktop */}
+          {/* Peak Focus Hours & Energy Insights */}
+          <FocusInsights
+            sessions={sessions}
+            thisWeekFocusTime={thisWeekFocusTime}
+            lastWeekFocusTime={lastWeekFocusTime}
+          />
+
+          {/* Weekly Bar Chart + Subject Breakdown */}
           <div className="stats-charts-row">
             <div className="glass-card">
               <div className="section-header">
@@ -440,6 +552,7 @@ const StatsTab = ({ initialSubTab = 'stats', onSubTabConsumed, onOpenStudyGroups
         currentStreak={currentStreak}
         totalFocusTime={totalFocusTime}
         totalSessions={totalSessions}
+        lastWeekFocusTime={lastWeekFocusTime}
       />
       <ProUpgradeModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
     </div>
