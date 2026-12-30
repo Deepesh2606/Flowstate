@@ -2,14 +2,16 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import FlipCard from './FlipCard';
 import { IconMaximize, IconMinimize, IconPip } from '../Icons';
 import { useFullscreen } from '../../utils/fullscreen';
+import { getWallpaperPalette } from '../../utils/imageUtils';
 
 const FLIP_FINISHES = [
   { id: 'obsidian', label: 'Obsidian', swatch: '#141416' },
   { id: 'ivory', label: 'Ivory', swatch: '#ebe7de' },
   { id: 'glass', label: 'Glass', swatch: 'rgba(255,255,255,0.28)' },
+  { id: 'auto', label: 'Auto (Wallpaper)', swatch: 'adaptive' },
 ];
 
-const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isActive = true }) => {
+const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, wallpaper, onTabChange, isActive = true }) => {
   const [time, setTime] = useState(() => new Date());
   const [is12Hour, setIs12Hour] = useState(() => (settings?.clockFormat || '12h') === '12h');
   const [showSeconds, setShowSeconds] = useState(() => settings?.showSeconds ?? true);
@@ -19,12 +21,15 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isAct
   });
   const [flipSound, setFlipSound] = useState(() => settings?.flipSound ?? false);
   const [isPipActive, setIsPipActive] = useState(false);
+  const [adaptivePalette, setAdaptivePalette] = useState(null);
 
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const pipVideoRef = useRef(null);
   const pipCanvasRef = useRef(null);
   const is12HourRef = useRef(is12Hour);
   const showSecondsRef = useRef(showSeconds);
+  const flipThemeRef = useRef(flipTheme);
+  const adaptivePaletteRef = useRef(adaptivePalette);
 
   useEffect(() => {
     is12HourRef.current = is12Hour;
@@ -33,6 +38,28 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isAct
   useEffect(() => {
     showSecondsRef.current = showSeconds;
   }, [showSeconds]);
+
+  useEffect(() => {
+    flipThemeRef.current = flipTheme;
+  }, [flipTheme]);
+
+  useEffect(() => {
+    adaptivePaletteRef.current = adaptivePalette;
+  }, [adaptivePalette]);
+
+  // Extract a harmonious flip clock palette whenever the wallpaper changes
+  useEffect(() => {
+    let cancelled = false;
+    const targetUrl = wallpaper || '/defaultpreset.jpg';
+    getWallpaperPalette(targetUrl).then((palette) => {
+      if (!cancelled && palette) {
+        setAdaptivePalette(palette);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wallpaper]);
 
   useEffect(() => {
     if (settings?.clockFormat) {
@@ -183,28 +210,51 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isAct
         const startX = (canvas.width - totalW) / 2;
         const startY = (canvas.height - cardH) / 2;
 
+        const activeTheme = flipThemeRef.current;
+        const pal = adaptivePaletteRef.current;
+        const cardFill =
+          activeTheme === 'ivory'
+            ? '#ebe7df'
+            : activeTheme === 'auto' && pal
+              ? pal.topHex
+              : activeTheme === 'glass'
+                ? '#1c222e'
+                : '#18181b';
+        const digitFill =
+          activeTheme === 'ivory'
+            ? '#161619'
+            : activeTheme === 'auto' && pal
+              ? pal.digitHex
+              : '#f4f4f5';
+        const seamFill =
+          activeTheme === 'ivory'
+            ? '#b8b3a8'
+            : activeTheme === 'auto' && pal
+              ? pal.seamHex
+              : '#09090b';
+
         parts.forEach((digitStr, idx) => {
           const x = startX + idx * (cardW + gap);
-          ctx.fillStyle = '#18181b';
+          ctx.fillStyle = cardFill;
           ctx.beginPath();
           ctx.roundRect(x, startY, cardW, cardH, 14);
           ctx.fill();
 
-          ctx.fillStyle = '#f4f4f5';
+          ctx.fillStyle = digitFill;
           ctx.font = `700 ${incSec ? 78 : 96}px "Barlow Condensed", system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(digitStr, x + cardW / 2, startY + cardH / 2 + 4);
 
           if (idx === 0 && use12) {
-            ctx.fillStyle = 'rgba(244,244,245,0.65)';
+            ctx.fillStyle = activeTheme === 'ivory' ? 'rgba(22,22,26,0.65)' : 'rgba(244,244,245,0.68)';
             ctx.font = '700 13px system-ui, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
             ctx.fillText(meridiem, x + 12, startY + 12);
           }
 
-          ctx.fillStyle = '#09090b';
+          ctx.fillStyle = seamFill;
           ctx.fillRect(x, startY + cardH / 2 - 1.5, cardW, 3);
         });
       };
@@ -278,6 +328,7 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isAct
               showSeconds ? 'flip-clock-container--three' : 'flip-clock-container--two'
             }`}
             data-flip-theme={flipTheme}
+            style={flipTheme === 'auto' && adaptivePalette ? adaptivePalette.vars : undefined}
             aria-live="polite"
             aria-atomic="true"
           >
@@ -396,19 +447,29 @@ const ClockTab = ({ settings, onUpdateSettings, hasWallpaper, onTabChange, isAct
           <>
             <span className="clock-dock-divider" aria-hidden="true" />
             <div className="clock-swatch-group" role="group" aria-label="Flip finish">
-              {FLIP_FINISHES.map((finish) => (
-                <button
-                  key={finish.id}
-                  type="button"
-                  className={`clock-swatch-dot-btn ${flipTheme === finish.id ? 'active' : ''}`}
-                  aria-pressed={flipTheme === finish.id}
-                  aria-label={`${finish.label} finish`}
-                  title={`${finish.label} finish`}
-                  onClick={() => handleFlipThemeChange(finish.id)}
-                >
-                  <span className="clock-swatch-dot" style={{ background: finish.swatch }} aria-hidden="true" />
-                </button>
-              ))}
+              {FLIP_FINISHES.map((finish) => {
+                const isAuto = finish.id === 'auto';
+                const dotBg = isAuto
+                  ? adaptivePalette?.swatch || 'conic-gradient(from 140deg, #58c0a1, #38bdf8, #a78bfa, #f59e0b, #58c0a1)'
+                  : finish.swatch;
+                return (
+                  <button
+                    key={finish.id}
+                    type="button"
+                    className={`clock-swatch-dot-btn ${isAuto ? 'clock-swatch-dot-btn--auto' : ''} ${flipTheme === finish.id ? 'active' : ''}`}
+                    aria-pressed={flipTheme === finish.id}
+                    aria-label={isAuto ? 'Auto wallpaper color finish' : `${finish.label} finish`}
+                    title={isAuto ? 'Auto — matches your wallpaper' : `${finish.label} finish`}
+                    onClick={() => handleFlipThemeChange(finish.id)}
+                  >
+                    <span
+                      className={`clock-swatch-dot ${isAuto ? 'clock-swatch-dot--auto' : ''}`}
+                      style={{ background: dotBg }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
             </div>
           </>
         )}

@@ -2,7 +2,6 @@ import React from 'react';
 
 const MODES = [
   { id: 'pomodoro', label: 'FOCUS' },
-  { id: 'flowtime', label: 'FLOWTIME' },
   { id: 'shortBreak', label: 'SHORT BREAK' },
   { id: 'longBreak', label: 'LONG BREAK' },
   { id: 'stopwatch', label: 'STOPWATCH' },

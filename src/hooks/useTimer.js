@@ -4,7 +4,6 @@ import { addSession } from '../firebase/firestore';
 
 const MODES = {
   pomodoro: 'pomodoro',
-  flowtime: 'flowtime',
   shortBreak: 'shortBreak',
   longBreak: 'longBreak',
   stopwatch: 'stopwatch',
@@ -101,11 +100,8 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
   const [sessionStart, setSessionStart] = useState(null);
   const [stopwatchMs, setStopwatchMs] = useState(0);
 
-  // Session Intent, Distractions & Strict Mode Tracking
+  // Session Intent Tracking
   const [sessionIntent, setSessionIntent] = useState('');
-  const [distractions, setDistractions] = useState([]);
-  const [tabLeaves, setTabLeaves] = useState(0);
-  const [strictBroken, setStrictBroken] = useState(false);
 
   const intervalRef = useRef(null);
   const modeRef = useRef(mode);
@@ -117,18 +113,12 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
   const pendingRoomSyncRef = useRef(null);
   const customDurationRef = useRef(null);
   const sessionIntentRef = useRef('');
-  const distractionsRef = useRef([]);
-  const tabLeavesRef = useRef(0);
-  const strictBrokenRef = useRef(false);
 
   modeRef.current = mode;
   sessionCountRef.current = sessionCount;
   timeLeftRef.current = timeLeft;
   stopwatchMsRef.current = stopwatchMs;
   sessionIntentRef.current = sessionIntent;
-  distractionsRef.current = distractions;
-  tabLeavesRef.current = tabLeaves;
-  strictBrokenRef.current = strictBroken;
 
   const persistSessionRecord = useCallback(async (studiedDuration, extra = {}) => {
     if (!studiedDuration || studiedDuration <= 0) return;
@@ -138,10 +128,6 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
       mode: studyMode,
       timerMode: extra.timerMode || modeRef.current,
       intent: sessionIntentRef.current.trim(),
-      distractions: distractionsRef.current.slice(0, 50),
-      distractionCount: distractionsRef.current.length,
-      tabLeaves: tabLeavesRef.current,
-      strictBroken: strictBrokenRef.current,
       date: new Date().toISOString().split('T')[0],
       timestamp: Date.now(),
     };
@@ -164,46 +150,10 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     }
   }, [currentUser, subject, studyMode]);
 
-  const resetSessionMeta = useCallback(() => {
-    setDistractions([]);
-    setTabLeaves(0);
-    setStrictBroken(false);
-    distractionsRef.current = [];
-    tabLeavesRef.current = 0;
-    strictBrokenRef.current = false;
-  }, []);
-
-  const logDistraction = useCallback((reason = 'General') => {
-    const entry = {
-      id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      reason: String(reason || 'General').slice(0, 32),
-      at: Date.now(),
-      hour: new Date().getHours(),
-    };
-    setDistractions((prev) => {
-      const next = [...prev, entry];
-      distractionsRef.current = next;
-      return next;
-    });
-    return entry;
-  }, []);
-
-  const recordTabLeave = useCallback((markBroken = false) => {
-    setTabLeaves((prev) => {
-      const next = prev + 1;
-      tabLeavesRef.current = next;
-      return next;
-    });
-    if (markBroken) {
-      setStrictBroken(true);
-      strictBrokenRef.current = true;
-    }
-  }, []);
-
   // Broadcast timer state for AudioContext auto-fade & Chrome Extension site blocker sync
   useEffect(() => {
     const isBreak = mode === MODES.shortBreak || mode === MODES.longBreak;
-    const isFocus = mode === MODES.pomodoro || mode === MODES.flowtime;
+    const isFocus = mode === MODES.pomodoro;
     try {
       window.dispatchEvent(
         new CustomEvent('flowstate:timer-mode-change', {
@@ -216,16 +166,15 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
           type: 'FLOWSTATE_FOCUS_SYNC',
           isRunning,
           mode,
-          remainingSec: mode === MODES.flowtime ? 3600 : timeLeftRef.current,
+          remainingSec: timeLeftRef.current,
           subject,
-          strictMode: Boolean(settings?.strictMode),
         },
         window.location.origin
       );
     } catch {
       // ignore postMessage errors
     }
-  }, [mode, isRunning, subject, settings?.strictMode]);
+  }, [mode, isRunning, subject]);
 
   useEffect(() => {
     if (pendingRoomSyncRef.current) {
@@ -248,7 +197,7 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     customDurationRef.current = null;
     setCustomDurationSec(null);
 
-    if (mode === MODES.stopwatch || mode === MODES.flowtime) {
+    if (mode === MODES.stopwatch) {
       setTimeLeft(0);
       setStopwatchMs(0);
     } else {
@@ -263,17 +212,16 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     const currentMode = modeRef.current;
     const currentCount = sessionCountRef.current;
 
-    if (currentMode === MODES.pomodoro || currentMode === MODES.stopwatch || currentMode === MODES.flowtime) {
+    if (currentMode === MODES.pomodoro || currentMode === MODES.stopwatch) {
       const activeTotal = customDurationRef.current || durations.pomodoro;
       let studiedDuration = activeTotal;
-      if (currentMode === MODES.stopwatch || currentMode === MODES.flowtime) {
+      if (currentMode === MODES.stopwatch) {
         studiedDuration = timeLeftRef.current || sessionCountRef.currentElapsed || 0;
       } else if (isSkipped) {
         studiedDuration = Math.max(0, activeTotal - timeLeftRef.current);
       }
 
       await persistSessionRecord(studiedDuration, { timerMode: currentMode });
-      resetSessionMeta();
 
       if (currentMode === MODES.stopwatch) {
         if (notifyOnComplete) toast?.('Stopwatch session recorded.', 'success', 3000);
@@ -294,18 +242,6 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
           date: new Date().toISOString().split('T')[0],
         }));
       } catch {}
-
-      if (currentMode === MODES.flowtime) {
-        const earnedSec = Math.max(60, Math.round(studiedDuration / 5));
-        const earnedMin = Math.round(earnedSec / 60);
-        if (notifyOnComplete) {
-          toast?.(`Flowtime complete! Earned ${earnedMin}m break.`, 'focus', 3500);
-        }
-        sendBrowserNotification('Flowstate — Earned Break!', `You earned a ${earnedMin}-minute break.`);
-        pendingRoomSyncRef.current = { remainingSec: earnedSec, shouldRun: true, customTotal: earnedSec };
-        setMode(MODES.shortBreak);
-        return;
-      }
 
       if (newCount % longBreakInterval === 0) {
         const msg = `${newCount} sessions done — long break time!`;
@@ -346,20 +282,7 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     onTaskComplete,
     toast,
     persistSessionRecord,
-    resetSessionMeta,
   ]);
-
-  const takeEarnedBreak = useCallback(async () => {
-    if (modeRef.current !== MODES.flowtime) return;
-    setIsRunning(false);
-    clearInterval(intervalRef.current);
-    const elapsed = timeLeftRef.current;
-    if (elapsed < 15) {
-      toast?.('Focus for at least 15 seconds to earn a break.', 'info', 2500);
-      return;
-    }
-    await handleSessionComplete(false);
-  }, [handleSessionComplete, toast]);
 
   const play = useCallback(() => {
     setIsRunning(true);
@@ -374,7 +297,7 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
       }
 
       setSessionStart(Date.now());
-      const isCountUp = modeRef.current === MODES.stopwatch || modeRef.current === MODES.flowtime;
+      const isCountUp = modeRef.current === MODES.stopwatch;
       if (isCountUp) {
         targetTimeRef.current = Date.now() - (timeLeftRef.current * 1000) - (stopwatchMsRef.current * 10);
       } else {
@@ -385,17 +308,16 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
 
       intervalRef.current = setInterval(() => {
         const now = Date.now();
-        if (modeRef.current === MODES.stopwatch || modeRef.current === MODES.flowtime) {
+        if (modeRef.current === MODES.stopwatch) {
           const elapsedTotalMs = Math.max(0, now - targetTimeRef.current);
           const elapsedSec = Math.floor(elapsedTotalMs / 1000);
           const centis = Math.floor((elapsedTotalMs % 1000) / 10);
           sessionCountRef.currentElapsed = elapsedSec;
           setTimeLeft(elapsedSec);
-          setStopwatchMs(modeRef.current === MODES.stopwatch ? centis : 0);
+          setStopwatchMs(centis);
           const sw_m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
           const sw_s = String(elapsedSec % 60).padStart(2, '0');
-          const prefix = modeRef.current === MODES.flowtime ? 'FLOW ' : '';
-          const nextTitle = `${prefix}[${sw_m}:${sw_s}] Flowstate`;
+          const nextTitle = `[${sw_m}:${sw_s}] Flowstate`;
           if (lastTitleRef.current !== nextTitle) {
             lastTitleRef.current = nextTitle;
             document.title = nextTitle;
@@ -433,23 +355,22 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
 
   const reset = useCallback(() => {
     setIsRunning(false);
-    resetSessionMeta();
     customDurationRef.current = null;
     setCustomDurationSec(null);
-    if (modeRef.current === MODES.stopwatch || modeRef.current === MODES.flowtime) {
+    if (modeRef.current === MODES.stopwatch) {
       setTimeLeft(0);
       setStopwatchMs(0);
     } else {
       setTimeLeft(durations[modeRef.current]);
     }
-  }, [durations, resetSessionMeta]);
+  }, [durations]);
 
   const saveAndReset = useCallback(async () => {
     setIsRunning(false);
     const currentMode = modeRef.current;
     let studiedDuration = 0;
     const activeTotal = customDurationRef.current || durations[currentMode] || 0;
-    if (currentMode === MODES.stopwatch || currentMode === MODES.flowtime) {
+    if (currentMode === MODES.stopwatch) {
       studiedDuration = timeLeftRef.current;
       setTimeLeft(0);
       setStopwatchMs(0);
@@ -460,21 +381,15 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     customDurationRef.current = null;
     setCustomDurationSec(null);
 
-    if (
-      studiedDuration >= 15 &&
-      (currentMode === MODES.pomodoro || currentMode === MODES.stopwatch || currentMode === MODES.flowtime)
-    ) {
+    if (studiedDuration >= 15 && (currentMode === MODES.pomodoro || currentMode === MODES.stopwatch)) {
       await persistSessionRecord(studiedDuration, { timerMode: currentMode });
-      resetSessionMeta();
 
       const mins = Math.floor(studiedDuration / 60);
       const secs = studiedDuration % 60;
       const timeLabel = mins > 0 ? `${mins}m${secs > 0 ? ` ${secs}s` : ''}` : `${secs}s`;
       toast?.(`Saved ${timeLabel} to stats & reset timer.`, 'success', 3500);
-    } else {
-      resetSessionMeta();
     }
-  }, [durations, persistSessionRecord, resetSessionMeta, toast]);
+  }, [durations, persistSessionRecord, toast]);
 
   const skip = useCallback(() => {
     setIsRunning(false);
@@ -504,7 +419,6 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
   const launchBlock = useCallback(({ subject: blockSubject = '', durationSec = 25 * 60, intent = '' }) => {
     const safeSec = Math.max(60, Math.round(Number(durationSec) || 25 * 60));
     clearInterval(intervalRef.current);
-    resetSessionMeta();
     pendingRoomSyncRef.current = { remainingSec: safeSec, shouldRun: true, customTotal: safeSec };
     setMode(MODES.pomodoro);
     modeRef.current = MODES.pomodoro;
@@ -515,14 +429,13 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     if (blockSubject) setSubject(blockSubject);
     if (intent) setSessionIntent(intent);
     setIsRunning(true);
-  }, [resetSessionMeta]);
+  }, []);
 
   const totalDuration = customDurationSec || durations[mode] || 1;
   const progress =
-    mode === MODES.stopwatch || mode === MODES.flowtime
+    mode === MODES.stopwatch
       ? 0
       : (totalDuration - timeLeft) / totalDuration;
-  const earnedBreakSec = mode === MODES.flowtime ? Math.max(60, Math.round(timeLeft / 5)) : 0;
 
   return {
     mode,
@@ -536,13 +449,6 @@ export const useTimer = (settings, toast, { linkedTaskId, onTaskComplete } = {})
     setStudyMode,
     sessionIntent,
     setSessionIntent,
-    distractions,
-    logDistraction,
-    tabLeaves,
-    recordTabLeave,
-    strictBroken,
-    earnedBreakSec,
-    takeEarnedBreak,
     launchBlock,
     progress,
     play,

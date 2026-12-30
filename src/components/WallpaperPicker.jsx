@@ -476,16 +476,7 @@ const WallpaperPicker = () => {
                       })}
                   </div>
                 </div>
-              ) : (
-                !isFirebaseConfigured && (
-                  <div className="wp-cloud-notice">
-                    <div className="wp-cloud-notice-title">Preview Mode — Vercel Env Vars Not Loaded Here</div>
-                    <p className="wp-cloud-notice-desc">
-                      Your saved Cloudinary curated wallpapers sync from Firebase using your Vercel environment variables (<code>VITE_FIREBASE_*</code> &amp; <code>VITE_CLOUDINARY_*</code>). They will load automatically once deployed to Vercel, or add them to <code>.env.local</code> for local testing.
-                    </p>
-                  </div>
-                )
-              )}
+              ) : null}
             </div>
           )}
 

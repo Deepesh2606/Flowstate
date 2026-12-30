@@ -89,9 +89,17 @@ const LiveRoomsModal = ({
 
   const wsRef = useRef(null);
   const reconnectTimerRef = useRef(null);
-  const chatEndRef = useRef(null);
+  const modalCardRef = useRef(null);
+  const chatContainerRef = useRef(null);
   const activeRoomIdRef = useRef(null);
   const hasAutoJoinedRef = useRef(false);
+  const prevMsgCountRef = useRef(0);
+  const pendingBuddyNudgeRef = useRef(null);
+  const profileRef = useRef({ displayName, photoURL, myStreak, myTodayMinutes, myTopic });
+
+  useEffect(() => {
+    profileRef.current = { displayName, photoURL, myStreak, myTodayMinutes, myTopic };
+  }, [displayName, photoURL, myStreak, myTodayMinutes, myTopic]);
 
   useEffect(() => {
     try {
@@ -125,7 +133,7 @@ const LiveRoomsModal = ({
     [sendWs, displayName, photoURL, myTopic]
   );
 
-  // Connect to authoritative /ws/rooms WebSocket server
+  // Connect to authoritative /ws/rooms WebSocket server (stable connection — never tears down on stat ticks)
   useEffect(() => {
     let closedByUser = false;
 
@@ -138,13 +146,14 @@ const LiveRoomsModal = ({
       ws.onopen = () => {
         setConnectionState('connected');
         setRoomError('');
+        const { displayName: name, myStreak: streak, myTodayMinutes: todayMins } = profileRef.current;
         ws.send(
           JSON.stringify({
             type: 'buddy:register',
             handle: myHandle,
-            displayName,
-            streakDays: Number(myStreak) || 0,
-            todayMinutes: Number(myTodayMinutes) || 0,
+            displayName: name,
+            streakDays: Number(streak) || 0,
+            todayMinutes: Number(todayMins) || 0,
             status: 'In Flowstate',
           })
         );
@@ -166,13 +175,14 @@ const LiveRoomsModal = ({
           const targetId = activeRoomIdRef.current || initialRoomCode || list[0]?.id;
           if (targetId && (!hasAutoJoinedRef.current || activeRoomIdRef.current)) {
             hasAutoJoinedRef.current = true;
+            const { displayName: name, photoURL: avatarUrl } = profileRef.current;
             ws.send(
               JSON.stringify({
                 type: 'room:join',
                 roomId: targetId,
                 code: targetId,
-                displayName,
-                photoURL,
+                displayName: name,
+                photoURL: avatarUrl,
                 avatar: '⭐',
                 topic: (localStorage.getItem('flowstate_room_topic') || 'Deep Work').trim(),
               })
@@ -190,12 +200,33 @@ const LiveRoomsModal = ({
           setActiveRoom(msg.room);
           activeRoomIdRef.current = msg.room.id;
           setRoomError('');
+
+          // If this room was just created to invite a buddy, nudge them with the exact room code
+          if (pendingBuddyNudgeRef.current && msg.room.isPrivate && msg.room.code) {
+            const pending = pendingBuddyNudgeRef.current;
+            pendingBuddyNudgeRef.current = null;
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(
+                JSON.stringify({
+                  type: 'buddy:nudge',
+                  targetHandle: pending.handle,
+                  fromName: profileRef.current.displayName,
+                  message: `Join my study room (${msg.room.code}) for a focus sprint!`,
+                  roomCode: msg.room.code,
+                })
+              );
+            }
+          }
           return;
         }
 
         if (msg.type === 'room:roundComplete') {
+          const total = Number(msg.totalGoals) || 0;
+          const done = Number(msg.completedGoals) || 0;
           setRoundBanner(
-            `Round finished! ${msg.completedGoals || 0} of ${msg.totalGoals || 0} room goals checked off. Enjoy your break!`
+            total > 0
+              ? `Round finished! ${done} of ${total} room goals checked off. Enjoy your break!`
+              : `Focus round complete in ${msg.roomName || 'your room'}! Enjoy your break.`
           );
           setTimeout(() => setRoundBanner(''), 9000);
           return;
@@ -226,8 +257,13 @@ const LiveRoomsModal = ({
           return;
         }
 
-        if (msg.type === 'buddy:presence' && Array.isArray(msg.online)) {
-          setOnlineBuddies(msg.online);
+        if (msg.type === 'buddy:presence') {
+          const list = Array.isArray(msg.buddies)
+            ? msg.buddies
+            : Array.isArray(msg.online)
+              ? msg.online
+              : null;
+          if (list) setOnlineBuddies(list);
           return;
         }
 
@@ -283,7 +319,20 @@ const LiveRoomsModal = ({
         wsRef.current = null;
       }
     };
-  }, [displayName, photoURL, initialRoomCode, myHandle, myStreak, myTodayMinutes]);
+  }, [initialRoomCode, myHandle]);
+
+  // Refresh buddy stats over the existing socket without reconnecting
+  useEffect(() => {
+    if (connectionState !== 'connected') return;
+    sendWs({
+      type: 'buddy:register',
+      handle: myHandle,
+      displayName,
+      streakDays: Number(myStreak) || 0,
+      todayMinutes: Number(myTodayMinutes) || 0,
+      status: 'In Flowstate',
+    });
+  }, [connectionState, sendWs, myHandle, displayName, myStreak, myTodayMinutes]);
 
   useEffect(() => {
     if (!activeRoom?.timer?.isRunning) return undefined;
@@ -291,9 +340,20 @@ const LiveRoomsModal = ({
     return () => clearInterval(id);
   }, [activeRoom?.timer?.isRunning]);
 
+  // Scroll only the chat messages container (never the entire modal) when new messages arrive
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const count = activeRoom?.messages?.length || 0;
+    if (count > prevMsgCountRef.current && chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+    prevMsgCountRef.current = count;
   }, [activeRoom?.messages?.length]);
+
+  useEffect(() => {
+    if (modalCardRef.current) {
+      modalCardRef.current.scrollTop = 0;
+    }
+  }, [modalTab]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -424,6 +484,7 @@ const LiveRoomsModal = ({
 
   const handleStartBuddyRoom = (buddy) => {
     setModalTab('rooms');
+    pendingBuddyNudgeRef.current = { handle: buddy.handle };
     sendWs({
       type: 'room:create',
       name: `${displayName.split(' ')[0]} & ${buddy.alias}`,
@@ -434,11 +495,6 @@ const LiveRoomsModal = ({
       avatar: '⭐',
       topic: myTopic.trim() || 'Deep Work',
     });
-    setTimeout(() => {
-      if (activeRoomIdRef.current) {
-        handleNudgeBuddy(buddy.handle, activeRoom?.code || '');
-      }
-    }, 500);
   };
 
   void tickNow;
@@ -457,7 +513,7 @@ const LiveRoomsModal = ({
 
   return (
     <div className="rooms-modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Live Study Rooms and Accountability Buddies">
-      <div className="rooms-modal-card" onClick={(e) => e.stopPropagation()} data-testid="live-rooms-modal">
+      <div className="rooms-modal-card" ref={modalCardRef} onClick={(e) => e.stopPropagation()} data-testid="live-rooms-modal">
         {/* Floating live reactions display */}
         <div className="rooms-floating-reactions-stage" aria-hidden="true">
           {reactionsList.map((r) => (
@@ -473,7 +529,13 @@ const LiveRoomsModal = ({
             <div className="rooms-header-kicker">
               <span>Live Community</span>
               <span aria-hidden="true">·</span>
-              <span>{connectionState === 'connected' ? 'Connected' : 'Connecting'}</span>
+              <span>
+                {connectionState === 'connected'
+                  ? 'Connected'
+                  : connectionState === 'reconnecting'
+                    ? 'Reconnecting…'
+                    : 'Connecting…'}
+              </span>
             </div>
             <h2 className="rooms-title">Focus together in real time</h2>
             <p className="rooms-subtitle">
@@ -744,7 +806,7 @@ const LiveRoomsModal = ({
 
                 {/* Live Room Check-In Chat */}
                 <div className="room-checkin-section">
-                  <div className="room-checkin-messages" data-testid="room-checkin-messages">
+                  <div className="room-checkin-messages" ref={chatContainerRef} data-testid="room-checkin-messages">
                     {!activeRoom.messages || activeRoom.messages.length === 0 ? (
                       <div className="room-checkin-empty">
                         Share what you are tackling this block — check-ins stay brief and supportive.
@@ -756,7 +818,6 @@ const LiveRoomsModal = ({
                         </div>
                       ))
                     )}
-                    <div ref={chatEndRef} />
                   </div>
                   <form className="room-checkin-form" onSubmit={handleSendChat}>
                     <input

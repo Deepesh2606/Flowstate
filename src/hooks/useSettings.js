@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS = {
   showGhostPacer: false,
   showSeconds: true,
   clockFormat: '12h', // '12h' | '24h'
-  flipTheme: 'obsidian', // 'obsidian' | 'ivory' | 'titanium' | 'glass'
+  flipTheme: 'obsidian', // 'obsidian' | 'ivory' | 'glass' | 'auto'
   flipSound: false,
   clockBackdrop: 'wallpaper', // 'wallpaper' | 'obsidian' | 'studio' | 'slate'
   theme: 'dark', // 'dark' | 'light'

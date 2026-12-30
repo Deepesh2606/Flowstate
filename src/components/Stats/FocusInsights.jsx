@@ -175,7 +175,7 @@ const FocusInsights = ({ sessions = [], thisWeekFocusTime = 0, lastWeekFocusTime
           <div className="fs-hourly-chart-title">Top Distraction Triggers</div>
           {analytics.topReasons.length === 0 ? (
             <p className="fs-insight-empty">
-              No distractions logged yet. Use the Distracted button on the timer to uncover focus leaks.
+              No distractions recorded in your saved sessions.
             </p>
           ) : (
             <div className="fs-bucket-list">

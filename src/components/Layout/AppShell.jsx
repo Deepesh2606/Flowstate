@@ -827,6 +827,7 @@ const AppShell = () => {
               onUpdateSettings={updateSettings}
               onOpenSettings={() => setShowSettings(true)}
               hasWallpaper={!!wallpaper}
+              wallpaper={wallpaper}
               onTabChange={handleTabChange}
               initialMode={pendingSwitchMode}
               onInitialModeConsumed={() => setPendingSwitchMode(null)}
@@ -841,6 +842,7 @@ const AppShell = () => {
               settings={settings}
               onUpdateSettings={updateSettings}
               hasWallpaper={!!wallpaper}
+              wallpaper={wallpaper}
               onTabChange={handleTabChange}
               onOpenSettings={() => setShowSettings(true)}
               isActive={activeTab === 'clock'}

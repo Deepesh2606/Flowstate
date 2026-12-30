@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import FlipCard from './FlipCard';
+import { getWallpaperPalette } from '../../utils/imageUtils';
 
 const TimerDisplay = ({
   progress = 0,
@@ -13,7 +14,20 @@ const TimerDisplay = ({
   showProgressBar = true,
   showSeconds = true,
   flipTheme = 'obsidian',
+  wallpaper,
 }) => {
+  const [adaptivePalette, setAdaptivePalette] = useState(null);
+
+  useEffect(() => {
+    if (flipTheme !== 'auto') return undefined;
+    let cancelled = false;
+    getWallpaperPalette(wallpaper || '/defaultpreset.jpg').then((pal) => {
+      if (!cancelled && pal) setAdaptivePalette(pal);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [flipTheme, wallpaper]);
   const isOverHour = timeLeft >= 3600;
   const hours = Math.floor(timeLeft / 3600);
   const minutes = isOverHour ? Math.floor((timeLeft % 3600) / 60) : Math.floor(timeLeft / 60);
@@ -63,6 +77,8 @@ const TimerDisplay = ({
       {resolvedStyle === 'flip' ? (
         <div
           className={`flip-clock-container ${isRunning ? 'active' : ''}`}
+          data-flip-theme={flipTheme}
+          style={flipTheme === 'auto' && adaptivePalette ? adaptivePalette.vars : undefined}
           aria-live="polite"
           aria-atomic="true"
         >
@@ -191,7 +207,7 @@ const TimerDisplay = ({
       )}
 
       {/* Optional global progress bar beneath timer if enabled */}
-      {showProgressBar && mode !== 'stopwatch' && mode !== 'flowtime' && resolvedStyle !== 'progress' && resolvedStyle !== 'gauge' && (
+      {showProgressBar && mode !== 'stopwatch' && resolvedStyle !== 'progress' && resolvedStyle !== 'gauge' && (
         <div className="timer-bottom-progress-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
           <div
             className="timer-bottom-progress-fill"

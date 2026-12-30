@@ -300,10 +300,30 @@ const broadcastToRoom = (roomId: string, payload: Record<string, unknown>) => {
   }
 };
 
+const broadcastBuddyPresence = () => {
+  const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
+  for (const client of clients) {
+    sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
+  }
+};
+
+const syncBuddyRoomCode = (session: ClientSession) => {
+  if (!session.buddyHandle) return;
+  const entry = onlineBuddies.get(session.buddyHandle);
+  if (!entry || entry.session !== session) return;
+  const nextCode = session.roomId ? rooms.get(session.roomId)?.code || null : null;
+  if (entry.profile.roomCode !== nextCode) {
+    entry.profile.roomCode = nextCode;
+    entry.profile.updatedAt = Date.now();
+    broadcastBuddyPresence();
+  }
+};
+
 const leaveCurrentRoom = (session: ClientSession) => {
   if (!session.roomId) return;
   const prevRoom = rooms.get(session.roomId);
   session.roomId = null;
+  syncBuddyRoomCode(session);
   if (!prevRoom) return;
 
   prevRoom.members.delete(session.memberId);
@@ -341,10 +361,14 @@ setInterval(() => {
     normalizeTimer(room);
     if (wasRunning && !room.timer.isRunning) {
       if (prevPhase === 'focus') {
+        const membersWithGoals = Array.from(room.members.values()).filter((m) => Boolean(m.roundGoal));
+        const completedGoals = membersWithGoals.filter((m) => m.goalDone).length;
         broadcastToRoom(room.id, {
           type: 'room:roundComplete',
           roomName: room.name,
           focusMinutes: room.timer.focusMinutes,
+          completedGoals,
+          totalGoals: membersWithGoals.length,
         });
       }
       broadcastRoomState(room);
@@ -938,6 +962,7 @@ async function startServer() {
 
         broadcastRoomState(targetRoom);
         broadcastRoomsList();
+        syncBuddyRoomCode(session);
         return;
       }
 
@@ -1005,6 +1030,7 @@ async function startServer() {
 
         broadcastRoomState(newRoom);
         broadcastRoomsList();
+        syncBuddyRoomCode(session);
         return;
       }
 
@@ -1025,10 +1051,7 @@ async function startServer() {
           session,
           profile: { handle, displayName, streakDays, todayMinutes, status, roomCode, updatedAt: Date.now() },
         });
-        const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
-        for (const client of clients) {
-          sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
-        }
+        broadcastBuddyPresence();
         return;
       }
 
@@ -1183,10 +1206,7 @@ async function startServer() {
         const existing = onlineBuddies.get(session.buddyHandle);
         if (existing?.session === session) {
           onlineBuddies.delete(session.buddyHandle);
-          const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
-          for (const client of clients) {
-            sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
-          }
+          broadcastBuddyPresence();
         }
       }
       leaveCurrentRoom(session);

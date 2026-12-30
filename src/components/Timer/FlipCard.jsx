@@ -98,17 +98,17 @@ const FlipCard = ({
     if (soundEnabled) {
       soundTimer = setTimeout(() => {
         playMechanicalFlipClick();
-      }, 390);
+      }, 480);
     }
 
-    // Settle cleanly after the unified 460ms mechanical flip animation completes
+    // Settle cleanly after the silky 520ms continuous flip animation completes
     const settleTimer = setTimeout(() => {
       setFlipState((s) =>
         s.flipId === flipState.flipId
           ? { ...s, prev: s.current, isFlipping: false }
           : s
       );
-    }, 520);
+    }, 560);
 
     return () => {
       if (soundTimer) clearTimeout(soundTimer);

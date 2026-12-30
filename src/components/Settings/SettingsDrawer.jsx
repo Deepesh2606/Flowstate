@@ -78,7 +78,6 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
   const [soundEnabled, setSoundEnabled] = useState(settings?.soundEnabled ?? true);
   const [chimeStyle, setChimeStyle] = useState(settings?.chimeStyle || 'classic');
   const [notifyOnComplete, setNotifyOnComplete] = useState(settings?.notifyOnComplete ?? true);
-  const [strictMode, setStrictMode] = useState(settings?.strictMode ?? false);
 
   // Display & Clock
   const [timerStyle, setTimerStyle] = useState(settings?.timerStyle || 'default');
@@ -298,7 +297,6 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
       soundEnabled,
       chimeStyle,
       notifyOnComplete,
-      strictMode,
       timerStyle,
       clockStyle,
       showSeconds,
@@ -488,16 +486,6 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
                   }}
                   label="Auto-start next session"
                   sub="Automatically begin breaks and next focus blocks."
-                />
-                <Toggle
-                  id="toggle-strict-mode"
-                  checked={strictMode}
-                  onChange={(val) => {
-                    setStrictMode(val);
-                    applyRealtime({ strictMode: val });
-                  }}
-                  label="Strict focus mode"
-                  sub="Pause the timer if you switch away to another browser tab."
                 />
                 <Toggle
                   id="toggle-sound-enabled"
