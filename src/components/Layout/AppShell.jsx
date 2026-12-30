@@ -18,6 +18,7 @@ import GeminiCompanionDrawer from '../Chat/GeminiCompanionDrawer';
 import AudioDrawer from '../Audio/AudioDrawer';
 import Notepad from '../Notepad/Notepad';
 import LiveRoomsModal from '../Rooms/LiveRoomsModal';
+import { useBuddyPresence } from '../../hooks/useBuddyPresence';
 import CommandPalette from './CommandPalette';
 import RadialToolsDock from './RadialToolsDock';
 import { useToast } from '../Toast/ToastProvider';
@@ -234,6 +235,22 @@ const AppShell = () => {
       clearInterval(intervalId);
     };
   }, [showLiveRooms]);
+
+  // Keep user registered as Online in Study Buddies across the whole session (even when modal is closed)
+  const { onlineBuddies } = useBuddyPresence({
+    currentUser,
+    streakDays: currentStreak,
+    todayMinutes: Math.round((todayFocusTime || 0) / 60),
+    onNudged: (msg) => {
+      if (!showLiveRooms) {
+        const roomHint = msg.roomCode ? ` — Room ${msg.roomCode}` : '';
+        toast(`${msg.fromName || 'Study buddy'}: ${msg.message || 'Ready to focus?'}${roomHint}`, 'info', 6000);
+        if (msg.roomCode) {
+          setInitialRoomCode(msg.roomCode);
+        }
+      }
+    },
+  });
 
   // Reset scroll position cleanly when switching tabs
   useEffect(() => {
@@ -984,6 +1001,7 @@ const AppShell = () => {
           initialRoomCode={initialRoomCode}
           myStreak={currentStreak}
           myTodayMinutes={Math.round((todayFocusTime || 0) / 60)}
+          externalOnlineBuddies={onlineBuddies}
         />
       )}
 

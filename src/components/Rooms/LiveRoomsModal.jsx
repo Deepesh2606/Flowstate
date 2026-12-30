@@ -1,25 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { IconX, IconPlay, IconPause, IconRotateCcw, IconCheck } from '../Icons';
+import { getOrCreateBuddyHandle, normalizeBuddyHandle } from '../../utils/buddyHandle';
 
 const REACTIONS = ['🔥', '☕', '✨', '🧠', '👏', '🎯'];
-const BUDDY_HANDLE_KEY = 'flowstate_buddy_handle';
 const BUDDIES_LIST_KEY = 'flowstate_buddies_v1';
-
-const getOrCreateHandle = (displayName) => {
-  try {
-    const existing = localStorage.getItem(BUDDY_HANDLE_KEY);
-    if (existing) return existing;
-    const prefix = (displayName || 'SCHOLAR')
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
-      .slice(0, 7) || 'SCHOLAR';
-    const generated = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
-    localStorage.setItem(BUDDY_HANDLE_KEY, generated);
-    return generated;
-  } catch {
-    return `SCHOLAR-${Math.floor(1000 + Math.random() * 9000)}`;
-  }
-};
 
 const loadSavedBuddies = () => {
   try {
@@ -54,6 +38,7 @@ const LiveRoomsModal = ({
   initialRoomCode = '',
   myStreak = 0,
   myTodayMinutes = 0,
+  externalOnlineBuddies = [],
 }) => {
   const [modalTab, setModalTab] = useState('rooms'); // 'rooms' | 'buddies'
   const [rooms, setRooms] = useState([]);
@@ -79,11 +64,11 @@ const LiveRoomsModal = ({
   // Study Buddies state
   const displayName = currentUser?.displayName || 'Guest Scholar';
   const photoURL = currentUser?.photoURL || '';
-  const myHandle = useMemo(() => getOrCreateHandle(displayName), [displayName]);
+  const myHandle = useMemo(() => getOrCreateBuddyHandle(displayName), [displayName]);
   const [buddies, setBuddies] = useState(loadSavedBuddies);
   const [newBuddyHandle, setNewBuddyHandle] = useState('');
   const [newBuddyAlias, setNewBuddyAlias] = useState('');
-  const [onlineBuddies, setOnlineBuddies] = useState([]);
+  const [onlineBuddies, setOnlineBuddies] = useState(externalOnlineBuddies);
   const [nudgeBanner, setNudgeBanner] = useState(null);
   const [nudgeStatus, setNudgeStatus] = useState('');
 
@@ -143,6 +128,8 @@ const LiveRoomsModal = ({
       const ws = new WebSocket(`${protocol}//${window.location.host}/ws/rooms`);
       wsRef.current = ws;
 
+      let pingTimer = null;
+
       ws.onopen = () => {
         setConnectionState('connected');
         setRoomError('');
@@ -157,6 +144,11 @@ const LiveRoomsModal = ({
             status: 'In Flowstate',
           })
         );
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 20000);
       };
 
       ws.onmessage = (event) => {
@@ -171,6 +163,9 @@ const LiveRoomsModal = ({
           setMyMemberId(msg.memberId || null);
           const list = Array.isArray(msg.rooms) ? msg.rooms : [];
           setRooms(list);
+          if (Array.isArray(msg.buddies)) {
+            setOnlineBuddies(msg.buddies);
+          }
 
           const targetId = activeRoomIdRef.current || initialRoomCode || list[0]?.id;
           if (targetId && (!hasAutoJoinedRef.current || activeRoomIdRef.current)) {
@@ -292,6 +287,10 @@ const LiveRoomsModal = ({
       };
 
       ws.onclose = () => {
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
         if (closedByUser) return;
         setConnectionState('reconnecting');
         reconnectTimerRef.current = setTimeout(connect, 2000);
@@ -320,6 +319,29 @@ const LiveRoomsModal = ({
       }
     };
   }, [initialRoomCode, myHandle]);
+
+  useEffect(() => {
+    if (modalTab !== 'buddies') return undefined;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const res = await fetch('/api/rooms/buddies');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data.buddies)) {
+          setOnlineBuddies(data.buddies);
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+    refresh();
+    const id = setInterval(refresh, 10000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [modalTab]);
 
   // Refresh buddy stats over the existing socket without reconnecting
   useEffect(() => {
@@ -447,7 +469,7 @@ const LiveRoomsModal = ({
 
   const handleAddBuddy = (e) => {
     e.preventDefault();
-    const cleanHandle = newBuddyHandle.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const cleanHandle = normalizeBuddyHandle(newBuddyHandle);
     if (!cleanHandle || cleanHandle === myHandle) return;
     if (buddies.some((b) => b.handle === cleanHandle)) {
       setNewBuddyHandle('');
@@ -914,7 +936,7 @@ const LiveRoomsModal = ({
                 <div className="fs-my-handle-label">Your Accountability Handle</div>
                 <div className="fs-my-handle-value tabular-nums">{myHandle}</div>
                 <div className="fs-my-handle-meta tabular-nums">
-                  {myStreak}d streak · {myTodayMinutes}m focused today
+                  {myStreak}d streak · {myTodayMinutes}m focused today · keep both tabs on the same site link
                 </div>
               </div>
               <button

@@ -131,7 +131,12 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const rooms = new Map<string, StudyRoom>();
 const clients = new Set<ClientSession>();
-const onlineBuddies = new Map<string, { session: ClientSession; profile: BuddyProfile }>();
+const onlineBuddies = new Map<string, { sessions: Set<ClientSession>; profile: BuddyProfile }>();
+
+const getOnlineBuddiesList = () =>
+  Array.from(onlineBuddies.values())
+    .filter((entry) => entry.sessions.size > 0)
+    .map((entry) => entry.profile);
 
 const createPublicRoom = (opts: {
   id: string;
@@ -301,7 +306,7 @@ const broadcastToRoom = (roomId: string, payload: Record<string, unknown>) => {
 };
 
 const broadcastBuddyPresence = () => {
-  const presenceList = Array.from(onlineBuddies.values()).map((entry) => entry.profile);
+  const presenceList = getOnlineBuddiesList();
   for (const client of clients) {
     sendJson(client.ws, { type: 'buddy:presence', buddies: presenceList });
   }
@@ -310,10 +315,19 @@ const broadcastBuddyPresence = () => {
 const syncBuddyRoomCode = (session: ClientSession) => {
   if (!session.buddyHandle) return;
   const entry = onlineBuddies.get(session.buddyHandle);
-  if (!entry || entry.session !== session) return;
-  const nextCode = session.roomId ? rooms.get(session.roomId)?.code || null : null;
-  if (entry.profile.roomCode !== nextCode) {
-    entry.profile.roomCode = nextCode;
+  if (!entry || entry.sessions.size === 0) return;
+  let activeCode: string | null = null;
+  for (const s of entry.sessions) {
+    if (s.roomId) {
+      const code = rooms.get(s.roomId)?.code || null;
+      if (code) {
+        activeCode = code;
+        break;
+      }
+    }
+  }
+  if (entry.profile.roomCode !== activeCode) {
+    entry.profile.roomCode = activeCode;
     entry.profile.updatedAt = Date.now();
     broadcastBuddyPresence();
   }
@@ -405,6 +419,13 @@ async function startServer() {
     res.json({
       rooms: getPublicRoomSummaries(),
       totalOnline: getTotalOnlineCount(),
+      buddiesCount: getOnlineBuddiesList().length,
+    });
+  });
+
+  app.get('/api/rooms/buddies', (_req, res) => {
+    res.json({
+      buddies: getOnlineBuddiesList(),
     });
   });
 
@@ -888,6 +909,7 @@ async function startServer() {
       memberId: session.memberId,
       rooms: getPublicRoomSummaries(),
       totalOnline: getTotalOnlineCount(),
+      buddies: getOnlineBuddiesList(),
     });
 
     const pingInterval = setInterval(() => {
@@ -909,6 +931,15 @@ async function startServer() {
       }
 
       const type = String(msg.type || '');
+
+      if (type === 'ping') {
+        if (session.buddyHandle) {
+          const entry = onlineBuddies.get(session.buddyHandle);
+          if (entry) entry.profile.updatedAt = Date.now();
+        }
+        sendJson(ws, { type: 'pong', ts: Date.now() });
+        return;
+      }
 
       if (type === 'room:join') {
         const lookupRaw = sanitizeText(msg.roomId || msg.code, 40);
@@ -1041,14 +1072,26 @@ async function startServer() {
         const streakDays = Math.max(0, Math.min(9999, Math.round(Number(msg.streakDays) || 0)));
         const todayMinutes = Math.max(0, Math.min(1440, Math.round(Number(msg.todayMinutes) || 0)));
         const status = sanitizeText(msg.status, 40) || 'Online';
-        const roomCode = session.roomId ? rooms.get(session.roomId)?.code || null : null;
 
         if (session.buddyHandle && session.buddyHandle !== handle) {
-          onlineBuddies.delete(session.buddyHandle);
+          const prevEntry = onlineBuddies.get(session.buddyHandle);
+          if (prevEntry) {
+            prevEntry.sessions.delete(session);
+            if (prevEntry.sessions.size === 0) onlineBuddies.delete(session.buddyHandle);
+          }
         }
         session.buddyHandle = handle;
+        const existing = onlineBuddies.get(handle);
+        const sessions = existing ? existing.sessions : new Set<ClientSession>();
+        sessions.add(session);
+
+        let roomCode: string | null = existing?.profile.roomCode || null;
+        if (session.roomId) {
+          roomCode = rooms.get(session.roomId)?.code || roomCode;
+        }
+
         onlineBuddies.set(handle, {
-          session,
+          sessions,
           profile: { handle, displayName, streakDays, todayMinutes, status, roomCode, updatedAt: Date.now() },
         });
         broadcastBuddyPresence();
@@ -1061,15 +1104,17 @@ async function startServer() {
         const message = sanitizeText(msg.message, 120) || 'Time for a focus sprint!';
         const roomCode = sanitizeText(msg.roomCode, 20);
         const target = onlineBuddies.get(targetHandle);
-        if (target) {
-          sendJson(target.session.ws, {
-            type: 'buddy:nudged',
-            fromHandle: session.buddyHandle || '',
-            fromName,
-            message,
-            roomCode,
-            timestamp: Date.now(),
-          });
+        if (target && target.sessions.size > 0) {
+          for (const targetSession of target.sessions) {
+            sendJson(targetSession.ws, {
+              type: 'buddy:nudged',
+              fromHandle: session.buddyHandle || '',
+              fromName,
+              message,
+              roomCode,
+              timestamp: Date.now(),
+            });
+          }
           sendJson(ws, { type: 'buddy:nudgeSent', targetHandle, delivered: true });
         } else {
           sendJson(ws, { type: 'buddy:nudgeSent', targetHandle, delivered: false });
@@ -1204,8 +1249,13 @@ async function startServer() {
       clients.delete(session);
       if (session.buddyHandle) {
         const existing = onlineBuddies.get(session.buddyHandle);
-        if (existing?.session === session) {
-          onlineBuddies.delete(session.buddyHandle);
+        if (existing) {
+          existing.sessions.delete(session);
+          if (existing.sessions.size === 0) {
+            onlineBuddies.delete(session.buddyHandle);
+          } else if (session.roomId) {
+            syncBuddyRoomCode(session);
+          }
           broadcastBuddyPresence();
         }
       }
