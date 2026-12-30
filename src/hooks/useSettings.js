@@ -39,6 +39,7 @@ const SETTINGS_STORAGE_KEY = 'flowstate_settings_cache';
 export const useSettings = () => {
   const { currentUser } = useAuth();
   const saveTimeoutRef = useRef(null);
+  const instanceIdRef = useRef(`settings_${Math.random().toString(36).slice(2)}`);
   const [settings, setSettings] = useState(() => {
     try {
       const cached = localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -59,13 +60,22 @@ export const useSettings = () => {
     }
     return DEFAULT_SETTINGS;
   });
+  const settingsRef = useRef(settings);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  useEffect(() => {
     const handleSettingsSync = (event) => {
-      if (event?.detail) {
-        setSettings(event.detail);
-      }
+      const detail = event?.detail;
+      if (!detail) return;
+      // Ignore events emitted by this exact hook instance
+      if (detail.__sourceId && detail.__sourceId === instanceIdRef.current) return;
+      const next = detail.settings || detail;
+      settingsRef.current = next;
+      setSettings(next);
     };
     window.addEventListener('flowstate:settings-updated', handleSettingsSync);
     return () => {
@@ -107,6 +117,7 @@ export const useSettings = () => {
             ...(data.durations || {}),
           },
         };
+        settingsRef.current = merged;
         setSettings(merged);
         try {
           localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
@@ -121,39 +132,55 @@ export const useSettings = () => {
 
   const updateSettings = useCallback(
     (updates) => {
-      let nextState;
-      setSettings((prev) => {
-        const color = updates.clockColor || updates.textColor || prev.clockColor || prev.textColor;
-        const merged = {
-          ...prev,
-          ...updates,
-          isPro: currentUser?.email === 'deepeshsingh2606@gmail.com' ? true : (updates.isPro !== undefined ? updates.isPro : prev.isPro),
-          clockColor: color,
-          textColor: color,
-          durations: {
-            ...prev.durations,
-            ...(updates.durations || {}),
-          },
-        };
-        nextState = merged;
+      const prev = settingsRef.current || DEFAULT_SETTINGS;
+      const color = updates.clockColor || updates.textColor || prev.clockColor || prev.textColor;
+      const merged = {
+        ...prev,
+        ...updates,
+        isPro:
+          currentUser?.email === 'deepeshsingh2606@gmail.com'
+            ? true
+            : updates.isPro !== undefined
+              ? updates.isPro
+              : prev.isPro,
+        clockColor: color,
+        textColor: color,
+        durations: {
+          ...prev.durations,
+          ...(updates.durations || {}),
+        },
+      };
+
+      settingsRef.current = merged;
+      setSettings(merged);
+
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
+
+      // Notify sibling useSettings() hook instances outside React's render phase
+      const sourceId = instanceIdRef.current;
+      queueMicrotask(() => {
         try {
-          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
-          window.dispatchEvent(new CustomEvent('flowstate:settings-updated', { detail: merged }));
+          window.dispatchEvent(
+            new CustomEvent('flowstate:settings-updated', {
+              detail: { settings: merged, __sourceId: sourceId },
+            })
+          );
         } catch {
           // ignore
         }
-        return merged;
       });
 
       // Debounce remote Firestore sync by 350ms for instant 0ms local response
       if (currentUser) {
         if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = setTimeout(() => {
-          if (nextState) {
-            saveSettings(currentUser.uid, nextState).catch((err) =>
-              console.warn('Background settings save error:', err)
-            );
-          }
+          saveSettings(currentUser.uid, merged).catch((err) =>
+            console.warn('Background settings save error:', err)
+          );
         }, 350);
       }
     },

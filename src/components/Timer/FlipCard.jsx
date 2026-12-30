@@ -98,17 +98,17 @@ const FlipCard = ({
     if (soundEnabled) {
       soundTimer = setTimeout(() => {
         playMechanicalFlipClick();
-      }, 240);
+      }, 390);
     }
 
-    // Settle after the 560ms two-phase CSS flip animation completes (no early snap)
+    // Settle cleanly after the unified 460ms mechanical flip animation completes
     const settleTimer = setTimeout(() => {
       setFlipState((s) =>
         s.flipId === flipState.flipId
           ? { ...s, prev: s.current, isFlipping: false }
           : s
       );
-    }, 640);
+    }, 520);
 
     return () => {
       if (soundTimer) clearTimeout(soundTimer);
@@ -132,9 +132,6 @@ const FlipCard = ({
       <div
         className={`flip-card-wrapper ${isFlipping ? 'flipping' : ''} ${wrapperClassName}`.trim()}
       >
-        {/* Subtle stacked card edge at base */}
-        <div className="flip-card-stack-edge" aria-hidden="true" />
-
         {/* Upper Static Half — reveals incoming digit behind falling leaf */}
         <div className="flip-flap flip-top-static">
           {cornerTopLeft && (
@@ -143,6 +140,7 @@ const FlipCard = ({
             </span>
           )}
           <span className="flip-digit">{displayCurrent}</span>
+          {isFlipping && <div key={`reveal-${flipId}`} className="flip-reveal-shadow" aria-hidden="true" />}
         </div>
 
         {/* Lower Static Half — holds outgoing digit until incoming leaf lands */}
@@ -156,7 +154,7 @@ const FlipCard = ({
           {isFlipping && <div key={`shadow-${flipId}`} className="flip-cast-shadow" aria-hidden="true" />}
         </div>
 
-        {/* Animated Upper Leaf — falls from 0deg to -90deg with darkening lighting */}
+        {/* Animated Upper Leaf — falls from 0deg to -90deg with gravity acceleration */}
         {isFlipping && (
           <div key={`top-${flipId}`} className="flip-flap flip-leaf-top" aria-hidden="true">
             {cornerTopLeft && (
@@ -169,7 +167,7 @@ const FlipCard = ({
           </div>
         )}
 
-        {/* Animated Lower Leaf — unfolds from 90deg to 0deg catching light as it lands */}
+        {/* Animated Lower Leaf — continues past 90deg to 0deg and settles with mechanical rebound */}
         {isFlipping && (
           <div key={`bot-${flipId}`} className="flip-flap flip-leaf-bottom" aria-hidden="true">
             <span className="flip-digit">{displayCurrent}</span>

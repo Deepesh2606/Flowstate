@@ -14703,6 +14703,7 @@ textarea {
   --fc-corner-color: rgba(239, 239, 244, 0.68);
   --fc-dot-color: rgba(240, 240, 245, 0.48);
   --fc-stack-edge: rgba(255, 255, 255, 0.06);
+  --fc-shade-strength: 0.56;
 
   display: inline-flex !important;
   align-items: center !important;
@@ -14710,7 +14711,7 @@ textarea {
   gap: var(--fc-gap) !important;
   margin-bottom: 0 !important;
   padding: 6px 4px;
-  perspective: 1800px;
+  perspective: none;
   filter: none !important;
 }
 
@@ -14724,19 +14725,20 @@ textarea {
 
 /* Finish 2: Warm Matte Ivory (Braun / Twemco) */
 .flip-clock-container[data-flip-theme="ivory"] {
-  --fc-card-bg: #cbc6ba;
-  --fc-card-border: rgba(255, 255, 255, 0.65);
-  --fc-top-bg: linear-gradient(180deg, #f8f6f1 0%, #efece4 100%);
-  --fc-bot-bg: linear-gradient(180deg, #e7e3da 0%, #ded9ce 100%);
+  --fc-card-bg: #d9d5cb;
+  --fc-card-border: rgba(255, 255, 255, 0.7);
+  --fc-top-bg: linear-gradient(180deg, #faf8f4 0%, #f1eee7 100%);
+  --fc-bot-bg: linear-gradient(180deg, #ebe7df 0%, #e1ddd3 100%);
   --fc-digit-color: #161619;
   --fc-digit-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
-  --fc-seam-bg: #b4afa3;
-  --fc-seam-hi: rgba(255, 255, 255, 0.7);
-  --fc-hinge-bg: linear-gradient(180deg, #c4bfb4 0%, #999387 55%, #757066 100%);
+  --fc-seam-bg: #b8b3a8;
+  --fc-seam-hi: rgba(255, 255, 255, 0.65);
+  --fc-hinge-bg: linear-gradient(180deg, #c8c3b8 0%, #9b9589 55%, #787368 100%);
   --fc-hinge-border: #878277;
   --fc-corner-color: rgba(22, 22, 26, 0.62);
   --fc-dot-color: rgba(245, 243, 238, 0.65);
-  --fc-stack-edge: rgba(24, 24, 28, 0.16);
+  --fc-stack-edge: rgba(24, 24, 28, 0.14);
+  --fc-shade-strength: 0.22;
 }
 
 /* Finish 3: Anodized Titanium Graphite */
@@ -14754,6 +14756,7 @@ textarea {
   --fc-corner-color: rgba(226, 232, 240, 0.68);
   --fc-dot-color: rgba(226, 232, 240, 0.5);
   --fc-stack-edge: rgba(148, 163, 184, 0.14);
+  --fc-shade-strength: 0.5;
 }
 
 /* Finish 4: Smoked Frosted Glass */
@@ -14771,6 +14774,7 @@ textarea {
   --fc-corner-color: rgba(255, 255, 255, 0.78);
   --fc-dot-color: rgba(255, 255, 255, 0.62);
   --fc-stack-edge: rgba(255, 255, 255, 0.16);
+  --fc-shade-strength: 0.42;
 }
 
 .flip-card-unit {
@@ -14787,14 +14791,16 @@ textarea {
   background: var(--fc-card-bg) !important;
   border-radius: var(--fc-r) !important;
   border: 1px solid var(--fc-card-border) !important;
-  perspective: 1400px !important;
-  transform-style: preserve-3d !important;
+  perspective: calc(var(--fc-h) * 4.2) !important;
+  perspective-origin: 50% 50% !important;
+  transform-style: flat !important;
+  overflow: visible !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow:
-    0 26px 52px -18px rgba(0, 0, 0, 0.72),
-    0 12px 22px -10px rgba(0, 0, 0, 0.52),
-    0 2px 0 0 var(--fc-stack-edge),
+    0 24px 48px -18px rgba(0, 0, 0, 0.68),
+    0 10px 20px -10px rgba(0, 0, 0, 0.48),
+    0 3px 0 -1px var(--fc-stack-edge),
     inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   opacity: 1 !important;
   transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), height 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -14811,35 +14817,18 @@ textarea {
   content: none !important;
 }
 
-/* Subtle bottom stack bevel suggesting physical flip leaves inside housing */
-.flip-card-stack-edge {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: -4px;
-  height: 4px;
-  border-bottom-left-radius: calc(var(--fc-r) * 0.5);
-  border-bottom-right-radius: calc(var(--fc-r) * 0.5);
-  background: var(--fc-card-bg);
-  border: 1px solid var(--fc-card-border);
-  border-top: none;
-  opacity: 0.7;
-  pointer-events: none;
-  z-index: 0;
-}
-
 .flip-flap {
   position: absolute !important;
-  left: 0;
-  right: 0;
-  width: 100%;
-  height: 50%;
-  overflow: hidden;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 50% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
   border: none !important;
   backface-visibility: hidden !important;
   -webkit-backface-visibility: hidden !important;
-  display: flex !important;
-  justify-content: center;
+  display: block !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 1 !important;
@@ -14848,12 +14837,15 @@ textarea {
 .flip-flap .flip-digit,
 .flip-flap > span:not(.flip-corner-badge) {
   position: absolute !important;
-  left: 0;
-  right: 0;
-  height: 200%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 200% !important;
+  box-sizing: border-box !important;
+  padding-bottom: calc(var(--fc-h) * 0.04) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   font-family: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, sans-serif !important;
   font-size: var(--fc-font-size) !important;
   font-weight: 700 !important;
@@ -14863,44 +14855,59 @@ textarea {
   color: var(--fc-digit-color) !important;
   text-shadow: var(--fc-digit-shadow) !important;
   user-select: none;
+  transform: none !important;
 }
 
 .flip-top-static,
 .flip-leaf-top {
-  top: 0;
+  top: 0 !important;
+  bottom: auto !important;
   background: var(--fc-top-bg) !important;
   border-top-left-radius: calc(var(--fc-r) - 1px) !important;
   border-top-right-radius: calc(var(--fc-r) - 1px) !important;
-  border-bottom: 1px solid var(--fc-seam-bg) !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border: none !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
   transform-origin: 50% 100% !important;
+}
+
+.flip-top-static {
+  z-index: 1 !important;
 }
 
 .flip-top-static .flip-digit,
 .flip-leaf-top .flip-digit,
 .flip-top-static > span:not(.flip-corner-badge),
 .flip-leaf-top > span:not(.flip-corner-badge) {
-  top: 0;
-  transform: translateY(-2%);
+  top: 0 !important;
+  bottom: auto !important;
 }
 
 .flip-bottom-static,
 .flip-leaf-bottom {
-  bottom: 0;
+  top: 50% !important;
+  bottom: auto !important;
   background: var(--fc-bot-bg) !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
   border-bottom-left-radius: calc(var(--fc-r) - 1px) !important;
   border-bottom-right-radius: calc(var(--fc-r) - 1px) !important;
-  border-top: 1px solid var(--fc-seam-hi) !important;
-  box-shadow: inset 0 -2px 6px rgba(0, 0, 0, 0.2) !important;
+  border: none !important;
+  box-shadow: inset 0 -2px 6px rgba(0, 0, 0, 0.16) !important;
   transform-origin: 50% 0% !important;
+}
+
+.flip-bottom-static {
+  z-index: 1 !important;
 }
 
 .flip-bottom-static .flip-digit,
 .flip-leaf-bottom .flip-digit,
 .flip-bottom-static > span:not(.flip-corner-badge),
 .flip-leaf-bottom > span:not(.flip-corner-badge) {
-  bottom: 0;
-  transform: translateY(-2%);
+  top: -100% !important;
+  bottom: auto !important;
 }
 
 /* Fliqlo-style embedded AM/PM indicator inside top-left corner of Hours tile */
@@ -14936,23 +14943,27 @@ textarea {
   top: auto !important;
 }
 
-/* Two-stage mechanical gravity rotation (zero mid-flip pause, zero snap glitch) */
+/* Unified 460ms mechanical gravity split-flap timeline (zero overlap, zero gap, subtle deck rebound) */
+.flip-card-wrapper.flipping .flip-leaf-top,
 .flip-leaf-top {
-  display: flex !important;
-  z-index: 5 !important;
-  will-change: transform;
-  animation: flipMechanicalTop 255ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards !important;
+  display: block !important;
+  z-index: 3 !important;
+  will-change: transform, opacity;
+  animation: flipMechanicalTop 460ms linear forwards !important;
 }
 
+.flip-card-wrapper.flipping .flip-leaf-bottom,
 .flip-leaf-bottom {
-  display: flex !important;
-  z-index: 6 !important;
+  display: block !important;
+  z-index: 4 !important;
   transform: rotateX(90deg);
-  will-change: transform;
-  animation: flipMechanicalBottom 310ms cubic-bezier(0.215, 0.61, 0.355, 1) 248ms forwards !important;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+  animation: flipMechanicalBottom 460ms linear forwards !important;
 }
 
-/* Dynamic shadow veils on moving flaps (compositor-only opacity) */
+/* Dynamic light & shadow veils calibrated per card finish */
 .flip-leaf-shade {
   position: absolute;
   inset: 0;
@@ -14961,58 +14972,120 @@ textarea {
 }
 
 .flip-leaf-shade--top {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.92) 100%);
   opacity: 0;
-  animation: flipShadeTop 255ms ease-in forwards;
+  animation: flipShadeTop 460ms linear forwards;
 }
 
 .flip-leaf-shade--bottom {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.08) 100%);
-  opacity: 0.75;
-  animation: flipShadeBottom 310ms ease-out 248ms forwards;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.06) 100%);
+  opacity: 0;
+  animation: flipShadeBottom 460ms linear forwards;
+}
+
+.flip-reveal-shadow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.85) 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  animation: flipRevealShadow 460ms linear forwards;
 }
 
 .flip-cast-shadow {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0) 68%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 72%);
   opacity: 0;
   pointer-events: none;
   z-index: 3;
-  animation: flipCastShadow 520ms ease-out forwards;
+  animation: flipCastShadow 460ms linear forwards;
 }
 
 @keyframes flipMechanicalTop {
   0% {
     transform: rotateX(0deg);
+    opacity: 1;
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.38, 0.04, 0.88, 0.36);
   }
+  48% {
+    transform: rotateX(-90deg);
+    opacity: 1;
+    visibility: visible;
+  }
+  48.01%,
   100% {
     transform: rotateX(-90deg);
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
 @keyframes flipMechanicalBottom {
-  0% {
+  0%,
+  47.99% {
     transform: rotateX(90deg);
+    opacity: 0;
+    visibility: hidden;
+  }
+  48% {
+    transform: rotateX(90deg);
+    opacity: 1;
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.14, 0.52, 0.28, 1);
+  }
+  90% {
+    transform: rotateX(0deg);
+    opacity: 1;
+    visibility: visible;
+    animation-timing-function: ease-out;
+  }
+  95% {
+    transform: rotateX(2.8deg);
+    opacity: 1;
+    visibility: visible;
+    animation-timing-function: ease-in;
   }
   100% {
     transform: rotateX(0deg);
+    opacity: 1;
+    visibility: visible;
   }
 }
 
 @keyframes flipShadeTop {
   0% {
     opacity: 0;
+    animation-timing-function: ease-in;
+  }
+  48% {
+    opacity: var(--fc-shade-strength, 0.52);
   }
   100% {
-    opacity: 0.72;
+    opacity: var(--fc-shade-strength, 0.52);
   }
 }
 
 @keyframes flipShadeBottom {
-  0% {
-    opacity: 0.65;
+  0%,
+  48% {
+    opacity: var(--fc-shade-strength, 0.52);
+    animation-timing-function: ease-out;
   }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flipRevealShadow {
+  0% {
+    opacity: calc(var(--fc-shade-strength, 0.52) * 0.72);
+    animation-timing-function: ease-out;
+  }
+  52%,
   100% {
     opacity: 0;
   }
@@ -15021,10 +15094,13 @@ textarea {
 @keyframes flipCastShadow {
   0% {
     opacity: 0;
+    animation-timing-function: ease-in;
   }
-  45% {
-    opacity: 0.62;
+  48% {
+    opacity: calc(var(--fc-shade-strength, 0.52) * 0.65);
+    animation-timing-function: ease-out;
   }
+  90%,
   100% {
     opacity: 0;
   }
@@ -15034,20 +15110,21 @@ textarea {
   .flip-leaf-top,
   .flip-leaf-bottom,
   .flip-leaf-shade,
+  .flip-reveal-shadow,
   .flip-cast-shadow {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
   }
 }
 
-/* Crisp recessed center split seam (always above moving leaves) */
+/* Crisp recessed center split seam (always cleanly above moving leaves) */
 .flip-divider-seam {
   position: absolute !important;
   left: 0;
   right: 0;
   top: 50%;
-  height: clamp(2.5px, calc(var(--fc-h) * 0.015), 4px) !important;
-  margin-top: calc(clamp(2.5px, calc(var(--fc-h) * 0.015), 4px) * -0.5) !important;
+  height: clamp(2px, calc(var(--fc-h) * 0.014), 3.5px) !important;
+  margin-top: calc(clamp(2px, calc(var(--fc-h) * 0.014), 3.5px) * -0.5) !important;
   background: var(--fc-seam-bg) !important;
   box-shadow: 0 1px 0 var(--fc-seam-hi) !important;
   z-index: 10 !important;
