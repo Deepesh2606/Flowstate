@@ -19097,3 +19097,772 @@ body.is-fullscreen .live-date-line {
     transition-delay: 0ms !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE-ONLY TOOLS SHEET & RESPONSIVE SYSTEM (<= 768px)
+   Desktop remains untouched; phones get zero clipping & thumb-zone ease.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.tab-btn--mobile-tools,
+.topbar-rooms-icon {
+  display: none;
+}
+
+/* Keep Audio Drawer above .drawer-overlay (z-index: 145) across desktop & mobile */
+.audio-drawer {
+  z-index: 250 !important;
+}
+
+.mobile-tab-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 1.5px solid rgba(10, 14, 22, 0.9);
+}
+
+.mobile-tools-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(4, 7, 14, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.18s ease;
+}
+
+.mobile-tools-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: rgba(15, 19, 30, 0.97);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px 24px 0 0;
+  padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.65);
+  animation: mobileSheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes mobileSheetUp {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.mobile-tools-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  margin: 2px auto 12px;
+}
+
+.mobile-tools-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.mobile-tools-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.mobile-tools-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mobile-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-tool-tile {
+  position: relative;
+  min-height: 76px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(244, 246, 252, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.mobile-tool-tile:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mobile-tool-tile.is-active {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.mobile-tool-tile-icon {
+  color: rgba(236, 242, 252, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-tool-tile-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mobile-tool-tile-meta {
+  font-size: 10px;
+  font-weight: 600;
+  color: #38bdf8;
+  line-height: 1;
+}
+
+@media (max-width: 768px) {
+  /* ── 1. Clean Non-Overflowing Mobile Top Bar (52px) ───────────────────── */
+  .topbar {
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 14px !important;
+    gap: 8px !important;
+  }
+
+  .topbar-logo {
+    font-size: 0.95rem !important;
+    letter-spacing: 0.12em !important;
+    padding: 4px 0 !important;
+  }
+
+  .topbar-cmd-btn,
+  .topbar-extension-btn,
+  .topbar-mobile-icon-btn {
+    display: none !important;
+  }
+
+  .topbar-actions {
+    gap: 8px !important;
+    min-width: 0;
+  }
+
+  .topbar-rooms-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    position: relative !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-rooms-icon {
+    display: inline-flex !important;
+  }
+
+  .topbar-rooms-label {
+    display: none !important;
+  }
+
+  .rooms-dock-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9.5px;
+  }
+
+  .topbar-signin-btn {
+    height: 36px !important;
+    padding: 0 13px !important;
+    font-size: 12.5px !important;
+  }
+
+  .topbar-avatar-btn,
+  .topbar-icon-btn {
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-avatar-btn .user-avatar {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  /* ── 2. Unified Frosted Bottom Tab Bar (Timer | Clock | Stats | History | Tools) ── */
+  .bottom-left-dock.radial-dock,
+  .floating-controls {
+    display: none !important;
+  }
+
+  .tab-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    background: rgba(10, 13, 22, 0.88) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    backdrop-filter: blur(22px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+    z-index: 100 !important;
+  }
+
+  .tab-btn,
+  .tab-btn--mobile-tools {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 50px !important;
+    min-height: 44px !important;
+    padding: 4px 2px !important;
+    gap: 3px !important;
+    border: none !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: rgba(226, 232, 240, 0.62) !important;
+  }
+
+  .tab-btn.active {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  .tab-btn .tab-label {
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1.1 !important;
+  }
+
+  .content-area {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* ── 3. Main Timer Screen — Calm, Centered, Thumb-Friendly ─────────────── */
+  .liquid-pills-wrapper {
+    width: 100% !important;
+    max-width: calc(100vw - 24px) !important;
+    margin-bottom: 10px !important;
+  }
+
+  .liquid-pill-track {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    padding: 3px !important;
+    gap: 2px !important;
+  }
+
+  .liquid-pill-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .liquid-pill-btn {
+    flex: 1 0 auto !important;
+    padding: 8px 10px !important;
+    min-height: 36px !important;
+  }
+
+  .liquid-pill-label {
+    font-size: 10.5px !important;
+    letter-spacing: 0.05em !important;
+    white-space: nowrap !important;
+  }
+
+  .focus-presets-row {
+    gap: 4px !important;
+    margin-bottom: 12px !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+
+  .focus-preset-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    min-height: 34px !important;
+  }
+
+  .combined-focus-pill {
+    width: calc(100vw - 28px) !important;
+    max-width: 390px !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    border-radius: 16px !important;
+  }
+
+  .fs-intent-input {
+    width: calc(100vw - 36px) !important;
+    max-width: 360px !important;
+    font-size: 13.5px !important;
+  }
+
+  .flocus-timer-digits {
+    font-size: clamp(3.8rem, 20vw, 5.6rem) !important;
+    line-height: 1 !important;
+  }
+
+  /* Primary Start CTA prominently centered above 4 spacious 44px utility buttons */
+  .flocus-controls:not(.clock-minimal-dock) {
+    width: calc(100vw - 28px) !important;
+    max-width: 360px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    margin-top: 14px !important;
+  }
+
+  .flocus-ctrl-btn--primary {
+    width: 100% !important;
+    max-width: 260px !important;
+    min-height: 48px !important;
+    justify-content: center !important;
+    font-size: 15px !important;
+  }
+
+  .flocus-controls:not(.clock-minimal-dock) .flocus-ctrl-btn:not(.flocus-ctrl-btn--primary) {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+  }
+
+  .motivational-quote {
+    width: calc(100vw - 32px) !important;
+    max-width: 360px !important;
+    margin-top: 16px !important;
+    padding: 4px 6px !important;
+  }
+
+  .motivational-quote .quote-actions,
+  .motivational-quote button {
+    opacity: 0.62 !important;
+  }
+
+  .keyboard-hints {
+    display: none !important;
+  }
+
+  /* ── 4. Clock Tab — Clean Scaled Split-Flap & Safe Controls Capsule ───── */
+  .flip-clock-container--three {
+    --fc-h: clamp(92px, 27vw, 132px) !important;
+    --fc-w: calc(var(--fc-h) * 0.92) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.72) !important;
+    --fc-gap: clamp(5px, 2vw, 10px) !important;
+  }
+
+  .flip-clock-container--two {
+    --fc-h: clamp(128px, 37vw, 180px) !important;
+    --fc-w: calc(var(--fc-h) * 0.93) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.76) !important;
+    --fc-gap: clamp(8px, 3vw, 14px) !important;
+  }
+
+  .flip-clock-container--three .flip-corner-badge--tl {
+    top: 4px !important;
+    left: 6px !important;
+    font-size: 8.5px !important;
+    line-height: 1 !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  .live-clock-controls.clock-minimal-dock {
+    max-width: calc(100vw - 16px) !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    padding: 4px 6px !important;
+    gap: 2px !important;
+    justify-content: safe center !important;
+  }
+
+  .clock-minimal-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .clock-dock-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .clock-dock-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .clock-dock-divider {
+    margin: 0 2px !important;
+  }
+
+  .clock-swatch-dot-btn {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* ── 5. Stats & History — Zero Horizontal Overflow ────────────────────── */
+  .heatmap-scroll-container,
+  .heatmap-card-inner,
+  .heatmap-calendar-wrapper,
+  .heatmap-grid-scroll {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .stats-tab-container,
+  .history-tab-container {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .daily-goal-card,
+  .stats-card {
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .history-filters-row,
+  .history-date-inputs {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .history-date-inputs input,
+  .history-subject-select {
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
+
+  /* ── 6. Settings Drawer — Full-Width Bottom Sheet + Clean Scroll Tabs ─── */
+  .settings-modal-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .settings-modal-dialog,
+  .settings-modal-dialog--compact {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  .settings-side-nav {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 14px 14px 10px !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    gap: 10px !important;
+  }
+
+  .settings-side-top-row {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .settings-side-heading {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  .settings-side-close-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+  }
+
+  .settings-side-menu-list {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding-bottom: 2px !important;
+    width: 100% !important;
+  }
+
+  .settings-side-menu-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-side-nav-item {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    padding: 8px 12px !important;
+    min-height: 38px !important;
+    border-radius: 10px !important;
+    gap: 6px !important;
+  }
+
+  .settings-content-pane {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-y: auto !important;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .settings-content-header {
+    gap: 8px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .settings-durations-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .setting-input {
+    min-height: 42px !important;
+    font-size: 15px !important;
+  }
+
+  .setting-segmented-group {
+    width: 100% !important;
+    display: flex !important;
+    gap: 4px !important;
+  }
+
+  .setting-segmented-btn {
+    flex: 1 1 0 !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 9px 6px !important;
+    min-height: 40px !important;
+  }
+
+  /* ── 7. Wallpaper Picker & Audio Drawers — Full-Width Bottom Sheets ───── */
+  .wallpaper-drawer,
+  .audio-drawer,
+  .gc-drawer,
+  .study-reader-drawer {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    height: 88dvh !important;
+    max-height: 88dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    border-left: none !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .audio-drawer {
+    background: rgba(12, 16, 28, 0.96) !important;
+    z-index: 250 !important;
+    gap: 14px !important;
+  }
+
+  .audio-nav-tabs {
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+  }
+
+  .audio-drawer .preset-chips-row,
+  .preset-chips-row {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-width: 100% !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+  }
+
+  .preset-chips-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── 8. Live Rooms Modal — Clean Full-Width Mobile Sheet ──────────────── */
+  .rooms-modal-overlay {
+    padding: 0 !important;
+    align-items: flex-end !important;
+  }
+
+  .rooms-modal-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 92dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 18px 14px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 12px !important;
+  }
+
+  .rooms-selector-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .active-room-panel {
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .active-room-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .room-sync-timer-btn {
+    width: 100% !important;
+    min-height: 40px !important;
+  }
+
+  .room-shared-timer-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .room-shared-timer-actions {
+    width: 100% !important;
+    display: flex !important;
+    gap: 8px !important;
+  }
+
+  .room-timer-btn--primary {
+    flex: 1 1 auto !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+  }
+
+  .room-timer-btn {
+    min-height: 44px !important;
+  }
+
+  .fs-round-goal-form,
+  .room-checkin-form,
+  .create-group-form,
+  .custom-room-form,
+  .fs-add-buddy-form {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .fs-round-goal-form input,
+  .room-checkin-form input,
+  .custom-room-input,
+  .fs-add-buddy-form input {
+    min-height: 42px !important;
+    font-size: 14px !important;
+  }
+
+  .custom-room-footer button,
+  .room-checkin-form button,
+  .fs-round-goal-form button[type="submit"],
+  .fs-add-buddy-form button[type="submit"] {
+    min-height: 42px !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .focus-preset-btn {
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  .liquid-pill-btn {
+    padding: 7px 8px !important;
+  }
+
+  .liquid-pill-label {
+    font-size: 10px !important;
+  }
+
+  .mobile-tools-grid {
+    gap: 8px;
+  }
+
+  .mobile-tool-tile {
+    min-height: 70px;
+    padding: 10px 6px;
+  }
+}
+

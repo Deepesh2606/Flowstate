@@ -21,6 +21,7 @@ import LiveRoomsModal from '../Rooms/LiveRoomsModal';
 import { useBuddyPresence } from '../../hooks/useBuddyPresence';
 import CommandPalette from './CommandPalette';
 import RadialToolsDock from './RadialToolsDock';
+import MobileToolsSheet from './MobileToolsSheet';
 import { useToast } from '../Toast/ToastProvider';
 
 const StatsTab = lazy(() => import('../Stats/StatsTab'));
@@ -94,6 +95,7 @@ const AppShell = () => {
     return '';
   });
   const [showLiveRooms, setShowLiveRooms] = useState(() => Boolean(initialRoomCode));
+  const [showMobileTools, setShowMobileTools] = useState(false);
   const [showFlashcards, setShowFlashcards] = useState(false);
   const [showStudyReader, setShowStudyReader] = useState(false);
   const [realOnlineCount, setRealOnlineCount] = useState(0);
@@ -562,7 +564,7 @@ const AppShell = () => {
           <div className="topbar-actions" ref={menuRef}>
             <button
               type="button"
-              className="topbar-action-btn"
+              className="topbar-action-btn topbar-extension-btn"
               onClick={() => openInstallWithTab('extension')}
               title="Download FLOWSTATE Chrome Extension"
               aria-label="Chrome Extension"
@@ -578,7 +580,13 @@ const AppShell = () => {
               title="Join Live Study Rooms"
               aria-label="Live Rooms"
             >
-              <span>Live Rooms</span>
+              <svg className="topbar-rooms-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span className="topbar-rooms-label">Live Rooms</span>
               {realOnlineCount > 0 && (
                 <span className="rooms-dock-badge">{realOnlineCount}</span>
               )}
@@ -898,7 +906,45 @@ const AppShell = () => {
         <FloatingAudioWidget />
 
         {/* Bottom Tab Bar */}
-        <TabBar activeTab={activeTab} onTabChange={handleTabChange} />
+        <TabBar
+          activeTab={activeTab}
+          onTabChange={(tabId) => {
+            setShowMobileTools(false);
+            handleTabChange(tabId);
+          }}
+          onOpenTools={() => setShowMobileTools((v) => !v)}
+          isToolsOpen={showMobileTools}
+          dueCount={dueCount}
+        />
+
+        <MobileToolsSheet
+          isOpen={showMobileTools}
+          onClose={() => setShowMobileTools(false)}
+          dueCount={dueCount}
+          realOnlineCount={realOnlineCount}
+          isAudioActive={isAnyPlaying || isPlaybackPaused}
+          onAction={(id) => {
+            if (id === 'tasks') setShowTasks(true);
+            else if (id === 'audio') setShowAudioDrawer(true);
+            else if (id === 'notepad') setShowNotepad(true);
+            else if (id === 'flashcards') setShowFlashcards(true);
+            else if (id === 'reader') {
+              setShowGeminiDrawer(false);
+              setShowStudyReader(true);
+            } else if (id === 'chat') {
+              setShowStudyReader(false);
+              setGeminiDrawerMode('chat');
+              setShowGeminiDrawer(true);
+            } else if (id === 'voice') {
+              setShowStudyReader(false);
+              setGeminiDrawerMode('voice');
+              setShowGeminiDrawer(true);
+            } else if (id === 'rooms') setShowLiveRooms(true);
+            else if (id === 'wallpaper') setShowPicker(true);
+            else if (id === 'settings') setShowSettings(true);
+            else if (id === 'palette') setShowCommandPalette(true);
+          }}
+        />
       </div>
 
       {/* Gemini Chat & Live Voice — persistent sidebar */}
