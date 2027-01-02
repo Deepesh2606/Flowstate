@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   clockStyle: 'flip', // 'digital' | 'flip'
   timerStyle: 'default', // 'default' | 'flip' | 'progress' | 'gauge' | 'dotmatrix' | 'pie'
   showTimerProgressBar: true,
+  showDailyFocus: true,
   showStreakCounter: true,
   showTaskInPip: true,
   showGhostPacer: false,
@@ -22,6 +23,7 @@ const DEFAULT_SETTINGS = {
   clockFormat: '12h', // '12h' | '24h'
   flipTheme: 'obsidian', // 'obsidian' | 'ivory' | 'glass' | 'auto'
   flipSound: false,
+  orientationLock: 'auto', // 'auto' | 'portrait' | 'landscape'
   clockBackdrop: 'wallpaper', // 'wallpaper' | 'obsidian' | 'studio' | 'slate'
   theme: 'dark', // 'dark' | 'light'
   subjectColor: '#06b6d4',
@@ -97,11 +99,13 @@ export const useSettings = () => {
           clockStyle: data.clockStyle || 'flip',
           timerStyle: data.timerStyle || 'default',
           showTimerProgressBar: data.showTimerProgressBar !== undefined ? data.showTimerProgressBar : true,
+          showDailyFocus: data.showDailyFocus !== undefined ? data.showDailyFocus : true,
           showStreakCounter: data.showStreakCounter !== undefined ? data.showStreakCounter : true,
           showTaskInPip: data.showTaskInPip !== undefined ? data.showTaskInPip : true,
           showGhostPacer: data.showGhostPacer !== undefined ? data.showGhostPacer : false,
           showSeconds: data.showSeconds !== undefined ? data.showSeconds : true,
           clockFormat: data.clockFormat || '12h',
+          orientationLock: data.orientationLock || 'auto',
           clockFont: data.clockFont || DEFAULT_SETTINGS.clockFont,
           clockFontWeight: data.clockFontWeight || DEFAULT_SETTINGS.clockFontWeight,
           clockLetterSpacing: data.clockLetterSpacing || DEFAULT_SETTINGS.clockLetterSpacing,

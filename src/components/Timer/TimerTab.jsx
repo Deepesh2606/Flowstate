@@ -352,30 +352,39 @@ const TimerTab = ({ settings, onUpdateSettings, hasWallpaper, wallpaper, onTabCh
         );
       })()}
 
-      {/* Centered Focus Topic Badge & Session Counter (Combined & Above Clock) */}
-      <div className="timer-focus-center-container combined-focus-pill">
-        <div className="focus-pill-left">
-          <SubjectSelector
-            subject={subject}
-            setSubject={setSubject}
-            studyMode={studyMode}
-            setStudyMode={setStudyMode}
-            targets={settings?.targets || []}
-            isRunning={isRunning}
-            isEditing={isEditingSubject}
-            setIsEditing={setIsEditingSubject}
-          />
-        </div>
-        <div className="focus-pill-divider" aria-hidden="true" />
-        <div className="focus-pill-right">
-          <SessionCounter
-            count={sessionCount}
-            dailyGoal={settings?.dailyGoal || 8}
-            longBreakInterval={settings?.longBreakInterval || 4}
-            pomodoroDuration={settings?.durations?.pomodoro || 2700}
-          />
-        </div>
-      </div>
+      {/* Centered Focus Topic Badge & optional Daily Focus Counter */}
+      {(() => {
+        const showDailyFocus = settings?.showDailyFocus ?? true;
+        return (
+          <div className={`timer-focus-center-container combined-focus-pill ${showDailyFocus ? '' : 'combined-focus-pill--no-daily'}`}>
+            <div className="focus-pill-left">
+              <SubjectSelector
+                subject={subject}
+                setSubject={setSubject}
+                studyMode={studyMode}
+                setStudyMode={setStudyMode}
+                targets={settings?.targets || []}
+                isRunning={isRunning}
+                isEditing={isEditingSubject}
+                setIsEditing={setIsEditingSubject}
+              />
+            </div>
+            {showDailyFocus && (
+              <>
+                <div className="focus-pill-divider" aria-hidden="true" />
+                <div className="focus-pill-right">
+                  <SessionCounter
+                    count={sessionCount}
+                    dailyGoal={settings?.dailyGoal || 8}
+                    longBreakInterval={settings?.longBreakInterval || 4}
+                    pomodoroDuration={settings?.durations?.pomodoro || 2700}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Session Intent Input */}
       {!isFullscreen && (mode === 'pomodoro' || mode === 'stopwatch') && (

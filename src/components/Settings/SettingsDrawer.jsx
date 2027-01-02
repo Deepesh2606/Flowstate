@@ -84,9 +84,11 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
   const [clockStyle, setClockStyle] = useState(settings?.clockStyle || 'flip');
   const [showSeconds, setShowSeconds] = useState(settings?.showSeconds ?? true);
   const [clockFormat, setClockFormat] = useState(settings?.clockFormat || '12h');
+  const [orientationLock, setOrientationLock] = useState(settings?.orientationLock || 'auto');
   const [theme, setTheme] = useState(settings?.theme || 'dark');
   const [appTheme, setAppTheme] = useState(settings?.appTheme || 'midnight');
   const [showQuotes, setShowQuotes] = useState(settings?.showQuotes ?? true);
+  const [showDailyFocus, setShowDailyFocus] = useState(settings?.showDailyFocus ?? true);
   const [showExamDeadline, setShowExamDeadline] = useState(settings?.showExamDeadline ?? true);
 
   // Study Targets
@@ -301,9 +303,11 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
       clockStyle,
       showSeconds,
       clockFormat,
+      orientationLock,
       theme,
       appTheme,
       showQuotes,
+      showDailyFocus,
       showExamDeadline,
       targets: finalTargets,
     });
@@ -606,6 +610,33 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
                   label="Show seconds"
                   sub="Display the seconds card on the live clock."
                 />
+
+                <div className="setting-item">
+                  <label className="setting-label">Screen Orientation</label>
+                  <div className="setting-segmented-group" role="group" aria-label="Screen orientation">
+                    {[
+                      { id: 'auto', label: 'Auto' },
+                      { id: 'portrait', label: 'Portrait' },
+                      { id: 'landscape', label: 'Landscape' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        id={`orientation-btn-${opt.id}`}
+                        className={`setting-segmented-btn ${orientationLock === opt.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setOrientationLock(opt.id);
+                          applyRealtime({ orientationLock: opt.id });
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="setting-sub">
+                    Fix the layout to landscape or portrait on phones and tablets.
+                  </span>
+                </div>
               </div>
 
               <div className="settings-section-block">
@@ -625,6 +656,16 @@ const SettingsDrawer = ({ settings, onSave, onClose, onOpenInstall, onOpenLegal 
                   ))}
                 </div>
 
+                <Toggle
+                  id="toggle-show-daily-focus"
+                  checked={showDailyFocus}
+                  onChange={(val) => {
+                    setShowDailyFocus(val);
+                    applyRealtime({ showDailyFocus: val });
+                  }}
+                  label="Show Daily Focus bar"
+                  sub="Display the session progress counter on the Home Screen."
+                />
                 <Toggle
                   id="toggle-quotes"
                   checked={showQuotes}

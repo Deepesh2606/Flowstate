@@ -14557,6 +14557,12 @@ textarea {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16) !important;
 }
 
+.combined-focus-pill--no-daily {
+  width: auto !important;
+  padding: 5px 10px !important;
+  justify-content: center !important;
+}
+
 .flocus-timer-digits {
   font-family: var(--font-ui) !important;
   font-weight: 700 !important;
@@ -14825,6 +14831,27 @@ textarea {
     0 10px 22px -10px rgba(0, 0, 0, 0.42),
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+.flip-clock-container[data-flip-theme="auto"] .flip-card-wrapper {
+  backdrop-filter: blur(26px) saturate(128%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(128%) !important;
+  box-shadow:
+    0 22px 44px -18px var(--fc-auto-glow, rgba(0, 0, 0, 0.48)),
+    0 8px 18px -10px rgba(0, 0, 0, 0.24),
+    0 2px 0 -1px var(--fc-stack-edge),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: background-color 320ms ease, border-color 320ms ease, box-shadow 320ms ease, width 220ms cubic-bezier(0.16, 1, 0.3, 1), height 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flip-clock-container[data-flip-theme="auto"] .flip-top-static,
+.flip-clock-container[data-flip-theme="auto"] .flip-leaf-top {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.flip-clock-container[data-flip-theme="auto"] .flip-bottom-static,
+.flip-clock-container[data-flip-theme="auto"] .flip-leaf-bottom {
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04) !important;
 }
 
 .flip-card-wrapper::before,
@@ -19440,6 +19467,12 @@ body.is-fullscreen .live-date-line {
     border-radius: 16px !important;
   }
 
+  .combined-focus-pill.combined-focus-pill--no-daily {
+    width: auto !important;
+    max-width: calc(100vw - 32px) !important;
+    padding: 5px 12px !important;
+  }
+
   .fs-intent-input {
     width: calc(100vw - 36px) !important;
     max-width: 360px !important;
@@ -19865,4 +19898,328 @@ body.is-fullscreen .live-date-line {
     padding: 10px 6px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LANDSCAPE POMODORO SCALE & ORIENTATION LOCK SYSTEM
+   Bigger commanding Pomodoro clock in landscape + clean phone landscape layout.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* General landscape (tablets, laptops, desktops): bigger bold Pomodoro clock */
+@media (orientation: landscape) and (min-height: 541px) {
+  .flocus-timer-digits {
+    font-size: clamp(6.8rem, min(16.5vw, 25vh), 13.5rem) !important;
+    line-height: 0.96 !important;
+    letter-spacing: -0.045em !important;
+  }
+
+  .timer-style-flip .flip-clock-container {
+    --fc-h: clamp(190px, 34vh, 290px) !important;
+    --fc-w: calc(var(--fc-h) * 0.95) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.8) !important;
+  }
+}
+
+/* Phone & short-tablet landscape (<= 540px tall): zero clipping, big hero clock */
+@media (orientation: landscape) and (max-height: 540px) {
+  .topbar {
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+  }
+
+  .topbar-logo {
+    font-size: 0.9rem !important;
+    letter-spacing: 0.12em !important;
+  }
+
+  .topbar-cmd-btn,
+  .topbar-extension-btn,
+  .topbar-mobile-icon-btn,
+  .bottom-left-dock.radial-dock,
+  .floating-controls,
+  .keyboard-hints,
+  .motivational-quote {
+    display: none !important;
+  }
+
+  .topbar-rooms-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+
+  .topbar-rooms-icon {
+    display: inline-flex !important;
+  }
+
+  .topbar-rooms-label {
+    display: none !important;
+  }
+
+  .topbar-signin-btn {
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+  }
+
+  .tab-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: calc(46px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 2px 12px calc(2px + env(safe-area-inset-bottom, 0px)) !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    background: rgba(10, 13, 22, 0.88) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    backdrop-filter: blur(20px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
+    z-index: 100 !important;
+  }
+
+  .tab-btn,
+  .tab-btn--mobile-tools {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    width: 100% !important;
+    max-width: none !important;
+    gap: 6px !important;
+    padding: 0 8px !important;
+    border: none !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: rgba(226, 232, 240, 0.64) !important;
+  }
+
+  .tab-btn.active {
+    background: rgba(255, 255, 255, 0.11) !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  .tab-btn .tab-label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+  }
+
+  .content-area {
+    padding: 4px 16px calc(48px + env(safe-area-inset-bottom, 0px)) !important;
+    justify-content: center !important;
+    min-height: calc(100dvh - 44px) !important;
+    overflow: hidden !important;
+  }
+
+  .tab-content,
+  .timer-tab-content,
+  .timer-tab-wrapper,
+  .live-clock-tab-wrapper {
+    gap: 4px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    justify-content: center !important;
+    min-height: 0 !important;
+  }
+
+  .timer-dynamic-header {
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .timer-tab-bottom-spacer {
+    display: none !important;
+  }
+
+  .timer-bottom-progress-bar {
+    margin-top: 4px !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Compact top chrome so the Pomodoro clock dominates short landscape screens */
+  .liquid-pills-wrapper {
+    margin: 0 !important;
+  }
+
+  .liquid-pill-track {
+    padding: 2px !important;
+  }
+
+  .liquid-pill-btn {
+    padding: 4px 12px !important;
+    min-height: 26px !important;
+  }
+
+  .liquid-pill-label {
+    font-size: 10px !important;
+  }
+
+  .focus-presets-row {
+    margin: 0 !important;
+    gap: 4px !important;
+  }
+
+  .focus-preset-btn {
+    padding: 2px 9px !important;
+    font-size: 11px !important;
+    min-height: 24px !important;
+  }
+
+  .combined-focus-pill {
+    padding: 2px 10px !important;
+    margin: 0 !important;
+    min-height: 28px !important;
+  }
+
+  .fs-intent-strip {
+    display: none !important;
+  }
+
+  .flocus-timer-wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .flocus-timer-digits {
+    font-size: clamp(5rem, min(20vw, 34vh), 8.8rem) !important;
+    line-height: 0.92 !important;
+    letter-spacing: -0.045em !important;
+  }
+
+  .flocus-controls:not(.clock-minimal-dock) {
+    width: auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 4px 0 0 !important;
+  }
+
+  .flocus-ctrl-btn--primary {
+    width: auto !important;
+    min-width: 148px !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 20px !important;
+    font-size: 13.5px !important;
+  }
+
+  .flocus-controls:not(.clock-minimal-dock) .flocus-ctrl-btn:not(.flocus-ctrl-btn--primary) {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+  }
+
+  /* Live Clock & Flip Pomodoro scaled generously in short landscape */
+  .flip-clock-stage {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .flip-clock-container--three {
+    --fc-h: clamp(118px, 41vh, 196px) !important;
+    --fc-w: calc(var(--fc-h) * 0.94) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.78) !important;
+    --fc-gap: clamp(8px, 2vw, 18px) !important;
+  }
+
+  .flip-clock-container--two {
+    --fc-h: clamp(134px, 45vh, 214px) !important;
+    --fc-w: calc(var(--fc-h) * 0.94) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.79) !important;
+    --fc-gap: clamp(10px, 2.5vw, 22px) !important;
+  }
+
+  .timer-style-flip .flip-clock-container {
+    --fc-h: clamp(110px, 31vh, 162px) !important;
+    --fc-w: calc(var(--fc-h) * 0.94) !important;
+    --fc-font-size: calc(var(--fc-h) * 0.78) !important;
+    padding: 2px 4px !important;
+  }
+
+  .timer-style-flip .flip-card-label {
+    display: none !important;
+  }
+
+  .live-clock-date {
+    margin: 2px 0 0 !important;
+    font-size: 12px !important;
+  }
+
+  .live-clock-controls.clock-minimal-dock {
+    padding: 3px 6px !important;
+    margin: 2px 0 0 !important;
+  }
+
+  .settings-modal-dialog,
+  .settings-modal-dialog--compact {
+    max-height: 92dvh !important;
+    height: 92dvh !important;
+  }
+}
+
+/* CSS Orientation Lock Fallback (when browsers disallow screen.orientation.lock) */
+@media (max-width: 768px) and (orientation: portrait) {
+  html[data-orientation-lock="landscape"] .app-layout {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 100dvh !important;
+    height: 100dvw !important;
+    min-height: 0 !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+    transform-origin: center center !important;
+    overflow: hidden !important;
+  }
+
+  html[data-orientation-lock="landscape"] .tab-bar {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: 46px !important;
+  }
+
+  html[data-orientation-lock="landscape"] .flocus-timer-digits {
+    font-size: clamp(4.8rem, 22vw, 7.6rem) !important;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 540px) and (orientation: landscape) {
+  html[data-orientation-lock="portrait"] .app-layout {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 100dvh !important;
+    height: 100dvw !important;
+    min-height: 0 !important;
+    transform: translate(-50%, -50%) rotate(-90deg) !important;
+    transform-origin: center center !important;
+    overflow: hidden !important;
+  }
+
+  html[data-orientation-lock="portrait"] .tab-bar {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: 60px !important;
+  }
+}
+
+
 

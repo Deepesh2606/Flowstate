@@ -76,6 +76,35 @@ const AppShell = () => {
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
+
+  // Sync Screen Orientation lock preference (native API when allowed + CSS fallback attribute)
+  useEffect(() => {
+    const pref = settings?.orientationLock || 'auto';
+    document.documentElement.dataset.orientationLock = pref;
+
+    const applyOrientation = () => {
+      try {
+        const api = window.screen?.orientation;
+        if (!api) return;
+        if (pref === 'auto') {
+          if (typeof api.unlock === 'function') api.unlock();
+        } else if (typeof api.lock === 'function') {
+          const result = api.lock(pref);
+          if (result && typeof result.catch === 'function') {
+            result.catch(() => {});
+          }
+        }
+      } catch {
+        // Ignore browsers that block orientation locking outside fullscreen or on desktop
+      }
+    };
+
+    applyOrientation();
+    document.addEventListener('fullscreenchange', applyOrientation);
+    return () => {
+      document.removeEventListener('fullscreenchange', applyOrientation);
+    };
+  }, [settings?.orientationLock]);
   const { toast } = useToast();
   const { dueCount } = useFlashcards();
   const { currentStreak, todayFocusTime } = useStats();

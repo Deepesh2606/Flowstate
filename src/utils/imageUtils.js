@@ -314,83 +314,100 @@ const hslToHex = (h, s, l) => {
   return `#${f(0)}${f(8)}${f(4)}`;
 };
 
-const buildAdaptiveFlipVars = (h, rawS, rawL) => {
-  // Keep flip cards rich, refined, and opaque so digits always have AAA contrast and zero mid-flip ghosting
-  const isNeutral = rawS < 10;
-  const s = isNeutral ? 12 : Math.max(24, Math.min(54, rawS * 0.85));
-  const isVeryLight = rawL > 72 && rawS < 28;
+const buildAdaptiveFlipVars = (h, rawS, rawL, centerLum = null) => {
+  // Sampled wallpaper backdrop → muted, harmonious frosted tint (never a harsh saturated slab)
+  const hue = ((Math.round(h) % 360) + 360) % 360;
+  const effectiveLum = centerLum !== null ? centerLum : (rawL / 100) * 255;
+  const isLightScene = effectiveLum > 152 || (rawL > 62 && rawS < 32);
 
-  if (isVeryLight) {
-    const swatch = hslToHex(h, Math.min(28, s), 86);
+  if (isLightScene) {
+    // Luminous frosted alabaster / sky mist that melts naturally into bright wallpapers
+    const sat = Math.round(Math.min(20, Math.max(4, rawS * 0.38)));
+    const swatch = hslToHex(hue, Math.min(28, sat + 8), 86);
+    const topBase = `hsla(${hue}, ${sat}%, 96%, 0.91)`;
+    const topLow = `hsla(${hue}, ${sat}%, 91%, 0.94)`;
+    const botTop = `hsla(${hue}, ${sat}%, 88%, 0.94)`;
+    const botLow = `hsla(${hue}, ${sat}%, 83%, 0.96)`;
+
     return {
       swatch,
-      hue: Math.round(h),
-      topHex: hslToHex(h, Math.min(24, s), 94),
-      botHex: hslToHex(h, Math.min(26, s), 86),
-      digitHex: '#12151a',
-      seamHex: hslToHex(h, Math.min(20, s), 68),
+      hue,
+      isLight: true,
+      topHex: hslToHex(hue, sat, 92),
+      botHex: hslToHex(hue, sat, 85),
+      digitHex: '#151920',
+      seamHex: hslToHex(hue, Math.min(18, sat), 68),
       vars: {
-        '--fc-card-bg': hslToHex(h, Math.min(22, s), 84),
-        '--fc-card-border': 'rgba(255, 255, 255, 0.72)',
-        '--fc-top-bg': `linear-gradient(180deg, ${hslToHex(h, Math.min(22, s), 96)} 0%, ${hslToHex(h, Math.min(24, s), 91)} 100%)`,
-        '--fc-bot-bg': `linear-gradient(180deg, ${hslToHex(h, Math.min(26, s), 88)} 0%, ${hslToHex(h, Math.min(28, s), 82)} 100%)`,
-        '--fc-digit-color': '#14171c',
-        '--fc-digit-shadow': '0 1px 0 rgba(255, 255, 255, 0.45)',
-        '--fc-seam-bg': hslToHex(h, Math.min(22, s), 66),
-        '--fc-seam-hi': 'rgba(255, 255, 255, 0.65)',
-        '--fc-hinge-bg': `linear-gradient(180deg, ${hslToHex(h, Math.min(20, s), 76)} 0%, ${hslToHex(h, Math.min(18, s), 58)} 55%, ${hslToHex(h, Math.min(18, s), 44)} 100%)`,
-        '--fc-hinge-border': hslToHex(h, Math.min(18, s), 48),
-        '--fc-corner-color': 'rgba(18, 22, 28, 0.62)',
-        '--fc-dot-color': `hsla(${Math.round(h)}, ${Math.round(Math.min(26, s))}%, 90%, 0.72)`,
-        '--fc-stack-edge': 'rgba(18, 22, 28, 0.16)',
-        '--fc-shade-strength': '0.24',
+        '--fc-card-bg': `hsla(${hue}, ${sat}%, 92%, 0.42)`,
+        '--fc-card-border': 'rgba(255, 255, 255, 0.56)',
+        '--fc-top-bg': `linear-gradient(180deg, ${topBase} 0%, ${topLow} 100%)`,
+        '--fc-bot-bg': `linear-gradient(180deg, ${botTop} 0%, ${botLow} 100%)`,
+        '--fc-digit-color': 'rgba(18, 22, 29, 0.94)',
+        '--fc-digit-shadow': '0 1px 0 rgba(255, 255, 255, 0.5)',
+        '--fc-seam-bg': `hsla(${hue}, ${Math.min(16, sat)}%, 52%, 0.36)`,
+        '--fc-seam-hi': 'rgba(255, 255, 255, 0.58)',
+        '--fc-hinge-bg': `linear-gradient(180deg, hsla(${hue}, ${sat}%, 72%, 0.88) 0%, hsla(${hue}, ${sat}%, 56%, 0.92) 55%, hsla(${hue}, ${sat}%, 44%, 0.94) 100%)`,
+        '--fc-hinge-border': `hsla(${hue}, ${sat}%, 38%, 0.45)`,
+        '--fc-corner-color': 'rgba(18, 22, 29, 0.58)',
+        '--fc-dot-color': `hsla(${hue}, ${sat}%, 96%, 0.76)`,
+        '--fc-stack-edge': 'rgba(18, 22, 29, 0.12)',
+        '--fc-shade-strength': '0.18',
+        '--fc-auto-glow': `hsla(${hue}, ${Math.min(28, sat + 6)}%, 28%, 0.18)`,
       },
     };
   }
 
-  const hue = Math.round(h);
-  const sat = Math.round(s);
-  const swatch = hslToHex(hue, Math.min(62, sat + 12), 42);
+  // Dark / moody scenes: low-saturation smoked glass tinted gently to the wallpaper's real center atmosphere
+  const sat = Math.round(rawS < 8 ? 6 : Math.max(8, Math.min(20, rawS * 0.48)));
+  const cardL = Math.max(9, Math.min(17, Math.round(rawL * 0.42 + 7)));
+  const swatch = hslToHex(hue, Math.min(36, sat + 12), Math.min(48, cardL + 28));
+  const topHigh = `hsla(${hue}, ${sat}%, ${cardL + 8}%, 0.90)`;
+  const topLow = `hsla(${hue}, ${sat}%, ${cardL + 3}%, 0.93)`;
+  const botHigh = `hsla(${hue}, ${sat}%, ${cardL + 1}%, 0.94)`;
+  const botLow = `hsla(${hue}, ${sat}%, ${Math.max(5, cardL - 3)}%, 0.96)`;
 
   return {
     swatch,
     hue,
-    topHex: hslToHex(hue, sat, 18),
-    botHex: hslToHex(hue, sat, 12),
-    digitHex: hslToHex(hue, Math.min(22, Math.round(sat * 0.4)), 96),
-    seamHex: hslToHex(hue, sat, 6),
+    isLight: false,
+    topHex: hslToHex(hue, sat, cardL + 5),
+    botHex: hslToHex(hue, sat, Math.max(6, cardL - 2)),
+    digitHex: hslToHex(hue, Math.min(10, Math.round(sat * 0.4)), 96),
+    seamHex: hslToHex(hue, sat, Math.max(4, cardL - 6)),
     vars: {
-      '--fc-card-bg': hslToHex(hue, sat, 10),
-      '--fc-card-border': `hsla(${hue}, ${Math.min(60, sat + 14)}%, 68%, 0.24)`,
-      '--fc-top-bg': `linear-gradient(180deg, ${hslToHex(hue, sat, 21)} 0%, ${hslToHex(hue, sat, 15)} 100%)`,
-      '--fc-bot-bg': `linear-gradient(180deg, ${hslToHex(hue, sat, 13)} 0%, ${hslToHex(hue, sat, 9)} 100%)`,
-      '--fc-digit-color': hslToHex(hue, Math.min(20, Math.round(sat * 0.35)), 97),
-      '--fc-digit-shadow': '0 2px 12px rgba(0, 0, 0, 0.45)',
-      '--fc-seam-bg': hslToHex(hue, sat, 5),
-      '--fc-seam-hi': `hsla(${hue}, ${Math.min(55, sat + 12)}%, 78%, 0.14)`,
-      '--fc-hinge-bg': `linear-gradient(180deg, ${hslToHex(hue, Math.max(18, sat - 4), 38)} 0%, ${hslToHex(hue, sat, 20)} 55%, ${hslToHex(hue, sat, 10)} 100%)`,
-      '--fc-hinge-border': hslToHex(hue, sat, 6),
-      '--fc-corner-color': `hsla(${hue}, ${Math.min(48, sat + 10)}%, 84%, 0.72)`,
-      '--fc-dot-color': `hsla(${hue}, ${Math.min(52, sat + 14)}%, 78%, 0.58)`,
-      '--fc-stack-edge': `hsla(${hue}, ${Math.min(50, sat + 10)}%, 62%, 0.16)`,
-      '--fc-shade-strength': '0.52',
+      '--fc-card-bg': `hsla(${hue}, ${sat}%, ${cardL}%, 0.40)`,
+      '--fc-card-border': `hsla(${hue}, ${Math.min(28, sat + 6)}%, 84%, 0.16)`,
+      '--fc-top-bg': `linear-gradient(180deg, ${topHigh} 0%, ${topLow} 100%)`,
+      '--fc-bot-bg': `linear-gradient(180deg, ${botHigh} 0%, ${botLow} 100%)`,
+      '--fc-digit-color': `hsla(${hue}, ${Math.min(12, Math.round(sat * 0.45))}%, 97%, 0.97)`,
+      '--fc-digit-shadow': '0 2px 14px rgba(0, 0, 0, 0.36)',
+      '--fc-seam-bg': `rgba(4, 6, 9, 0.62)`,
+      '--fc-seam-hi': `hsla(${hue}, ${Math.min(24, sat + 6)}%, 88%, 0.10)`,
+      '--fc-hinge-bg': `linear-gradient(180deg, hsla(${hue}, ${Math.max(6, sat - 2)}%, 38%, 0.85) 0%, hsla(${hue}, ${sat}%, 18%, 0.90) 55%, hsla(${hue}, ${sat}%, 9%, 0.94) 100%)`,
+      '--fc-hinge-border': 'rgba(0, 0, 0, 0.48)',
+      '--fc-corner-color': `hsla(${hue}, ${Math.min(18, sat + 4)}%, 90%, 0.64)`,
+      '--fc-dot-color': `hsla(${hue}, ${Math.min(22, sat + 6)}%, 88%, 0.56)`,
+      '--fc-stack-edge': `hsla(${hue}, ${Math.min(20, sat + 4)}%, 76%, 0.10)`,
+      '--fc-shade-strength': '0.44',
+      '--fc-auto-glow': `hsla(${hue}, ${Math.min(28, sat + 6)}%, 4%, 0.50)`,
     },
   };
 };
 
-const DEFAULT_ADAPTIVE_PALETTE = buildAdaptiveFlipVars(146, 36, 22);
+const DEFAULT_ADAPTIVE_PALETTE = buildAdaptiveFlipVars(120, 14, 16, 40);
 
 /**
- * Extracts a harmonious dominant accent color from the active wallpaper image
- * and builds opaque, high-contrast CSS custom properties for the flip clock.
+ * Extracts a harmonious, muted frosted palette from the center region of the
+ * active wallpaper so flip clock cards blend naturally instead of looking opaque/blocky.
  */
 export const getWallpaperPalette = (imageUrl) => {
   if (!imageUrl || isVideoUrl(imageUrl)) {
     return Promise.resolve(DEFAULT_ADAPTIVE_PALETTE);
   }
 
-  if (paletteCache.has(imageUrl)) {
-    return Promise.resolve(paletteCache.get(imageUrl));
+  const cacheKey = `v2:${imageUrl}`;
+  if (paletteCache.has(cacheKey)) {
+    return Promise.resolve(paletteCache.get(cacheKey));
   }
 
   return new Promise((resolve) => {
@@ -401,7 +418,7 @@ export const getWallpaperPalette = (imageUrl) => {
     const safeResolve = (res) => {
       if (!resolved) {
         resolved = true;
-        paletteCache.set(imageUrl, res);
+        paletteCache.set(cacheKey, res);
         resolve(res);
       }
     };
@@ -424,59 +441,43 @@ export const getWallpaperPalette = (imageUrl) => {
         ctx.drawImage(img, 0, 0, w, h);
         const data = ctx.getImageData(0, 0, w, h).data;
 
-        // Bucket pixels across 18 hue bins (20 deg each), weighting chromatic midtones higher
-        const bins = Array.from({ length: 18 }, () => ({ weight: 0, sin: 0, cos: 0, sSum: 0, lSum: 0, n: 0 }));
-        let totalLSum = 0;
-        let totalSSum = 0;
-        let totalCount = 0;
+        // Weighted mean RGB focused on the center band behind the clock cards (blends multi-tone scenes naturally)
+        let rSum = 0;
+        let gSum = 0;
+        let bSum = 0;
+        let wSum = 0;
+        let centerLumSum = 0;
+        let centerCount = 0;
 
-        for (let i = 0; i < data.length; i += 16) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const { h: hue, s, l } = rgbToHsl(r, g, b);
+        for (let y = 0; y < h; y += 2) {
+          const inCenterY = y >= Math.floor(h * 0.14) && y <= Math.floor(h * 0.66);
+          for (let x = 0; x < w; x += 2) {
+            const inCenterX = x >= Math.floor(w * 0.12) && x <= Math.floor(w * 0.88);
+            const idx = (y * w + x) * 4;
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
 
-          totalLSum += l;
-          totalSSum += s;
-          totalCount += 1;
+            const pxWeight = inCenterX && inCenterY ? 3.2 : 0.7;
+            rSum += r * pxWeight;
+            gSum += g * pxWeight;
+            bSum += b * pxWeight;
+            wSum += pxWeight;
 
-          // Ignore near-black and near-white noise when picking dominant hue
-          if (l < 7 || l > 93) continue;
-
-          const binIdx = Math.min(17, Math.floor(hue / 20));
-          const midtoneWeight = 1 - Math.abs(l - 48) / 52;
-          const chromaWeight = Math.pow(Math.max(0.08, s / 100), 1.35);
-          const weight = Math.max(0.05, chromaWeight * (0.45 + 0.55 * Math.max(0, midtoneWeight)));
-
-          const rad = (hue * Math.PI) / 180;
-          bins[binIdx].weight += weight;
-          bins[binIdx].sin += Math.sin(rad) * weight;
-          bins[binIdx].cos += Math.cos(rad) * weight;
-          bins[binIdx].sSum += s * weight;
-          bins[binIdx].lSum += l * weight;
-          bins[binIdx].n += 1;
+            if (inCenterX && inCenterY) {
+              centerLumSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              centerCount += 1;
+            }
+          }
         }
 
-        const avgL = totalCount > 0 ? totalLSum / totalCount : 24;
-        const avgS = totalCount > 0 ? totalSSum / totalCount : 20;
+        const avgR = wSum > 0 ? rSum / wSum : 30;
+        const avgG = wSum > 0 ? gSum / wSum : 36;
+        const avgB = wSum > 0 ? bSum / wSum : 34;
+        const centerLum = centerCount > 0 ? centerLumSum / centerCount : 42;
+        const { h: meanHue, s: meanSat, l: meanL } = rgbToHsl(avgR, avgG, avgB);
 
-        let bestBin = bins[0];
-        for (const bin of bins) {
-          if (bin.weight > bestBin.weight) bestBin = bin;
-        }
-
-        if (!bestBin || bestBin.weight <= 0.1 || bestBin.n === 0) {
-          safeResolve(buildAdaptiveFlipVars(218, avgS, avgL));
-          return;
-        }
-
-        const dominantHue = ((Math.atan2(bestBin.sin, bestBin.cos) * 180) / Math.PI + 360) % 360;
-        const dominantSat = bestBin.sSum / bestBin.weight;
-        const dominantL = bestBin.lSum / bestBin.weight;
-
-        // Blend lightness slightly with overall wallpaper brightness
-        const blendedL = dominantL * 0.45 + avgL * 0.55;
-        safeResolve(buildAdaptiveFlipVars(dominantHue, Math.max(dominantSat, avgS * 0.85), blendedL));
+        safeResolve(buildAdaptiveFlipVars(meanHue, meanSat, meanL, centerLum));
       } catch {
         safeResolve(DEFAULT_ADAPTIVE_PALETTE);
       }
